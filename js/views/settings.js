@@ -63,6 +63,11 @@ export function render(ctx, params = {}) {
     <div class="sub-l" style="margin-top:14px">YOUR OWN EDGES (MIXED INTO THE DAILY PICK)</div>
     <div class="ed-list">${edges}</div>
     <div class="ed-item mt" style="grid-template-columns:1fr auto auto"><input class="in" id="edge-new" placeholder="e.g. Ask someone to go climbing"><select class="in" id="edge-lv" style="width:96px"><option value="slight">Slight</option><option value="bold">Bold</option></select><button class="mini-btn" data-act="edge-add">${ICON.plus}</button></div>`)}
+  ${sec('baseline', '⌖', 'STARTING POINT', `
+    <p class="hint" style="margin-top:0">Where you were before VECTOR. Paths start here, and THE TALLY counts time saved against it. Be honest; it makes the wins real.</p>
+    <div class="g3"><div class="fg"><label>Got up at</label><input class="in" type="time" data-base="wake" value="${esc(s.baseline?.wake || '')}"></div>
+    <div class="fg"><label>Fell asleep</label><input class="in" type="time" data-base="bed" value="${esc(s.baseline?.bed || '')}"></div>
+    <div class="fg"><label>Screen h/day</label><input class="in" type="number" step="0.5" inputmode="decimal" data-base="screen" value="${s.baseline?.screen ? s.baseline.screen / 60 : ''}"></div></div>`)}
   ${sec('season', '◷', 'SEASON', `
     <div class="fg"><label>Season start (Day 1)</label><input class="in" type="date" id="season-start" value="${s.seasonStart}"></div>
     <p class="hint">Before this date the app runs in warm-up mode. All pace math, the 1% meter and day-count challenges restart at Day 1 on this date. Nothing is deleted. Next year, set this to the new Jan 1 for a fresh season.</p>
@@ -103,6 +108,14 @@ function mount(root, ctx) {
 
   root.addEventListener('change', async (e) => {
     const el = e.target;
+    if (el.dataset.base) {
+      const k = el.dataset.base; s.baseline = s.baseline || {};
+      s.baseline[k] = k === 'screen' ? Math.round(Number(el.value) * 60) : el.value;
+      // a path that hasn't started yet picks up the new starting point
+      const h = S.habits.find((x) => x.id === (k === 'screen' ? 'screen' : k === 'wake' ? 'wake' : null));
+      if (h?.ramp && !h.ramp.start) h.ramp.from = s.baseline[k];
+      await save('settings'); await save('habits'); toast('Starting point saved'); return;
+    }
     if (el.dataset.ch) {
       const c = S.challenges.find((x) => x.id === el.dataset.ch);
       const tgt = el.dataset.part != null ? c.parts[Number(el.dataset.part)] : c;

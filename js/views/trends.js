@@ -5,8 +5,26 @@ import * as L from '../logic.js';
 import { lineChart, compoundChart, heatmap } from '../charts.js';
 import { count, sc } from '../ui.js';
 import { sfx } from '../sound.js';
+import { tallyCards } from '../totals.js';
 
 let range = 30;
+let tscope = null; // 'all' | 'season'
+
+function tallySection(I, si) {
+  const scope = tscope || (si.warm ? 'all' : 'season');
+  const { o, cards } = tallyCards(scope);
+  const head = `<h2 class="sec">THE TALLY<span class="sec-r"><span class="seg sm-seg">${[['season', 'SEASON'], ['all', 'ALL TIME']].map(([v, l]) => `<button class="${scope === v ? 'on' : ''}" data-act="tscope" data-v="${v}">${l}</button>`).join('')}</span></span></h2>`;
+  if (!cards.length) return `${head}<section class="panel enter" ${I()}><p class="hint" style="margin:0">${scope === 'season' && si.warm ? 'The season starts Jan 1. Switch to ALL TIME to see your warm-up totals.' : 'Log steps, screen time, wake-ups and reps, and your totals add up here: miles walked, hours taken back from your phone, height climbed in pull-ups.'}</p></section>`;
+  return `${head}
+  <div class="tally">${cards.map((c) => `<section class="panel tcard enter" ${I()}>
+    <div class="tc-top"><span class="tc-ico">${c.icon}</span><span class="lbl">${c.unit}</span></div>
+    <div class="tc-big">${count(c.big, c.dp)}</div>
+    ${c.sub ? `<div class="tc-sub">${c.sub}</div>` : ''}
+    ${c.eq ? `<div class="tc-eq">${c.eq}</div>` : ''}
+    ${c.next ? `<div class="tc-next">NEXT: ${c.next}</div>` : ''}
+  </section>`).join('')}</div>
+  <div class="stats enter" ${I()} style="margin:0 0 6px"><div class="stat"><div class="lbl">CHECK-INS</div><div class="v">${o.checkins}</div></div><div class="stat"><div class="lbl">HABITS HIT</div><div class="v">${o.hits}</div></div><div class="stat"><div class="lbl">PERFECT DAYS</div><div class="v">${o.perfect}</div></div></div>`;
+}
 
 export function seriesFor(h, days) {
   const t = today();
@@ -68,6 +86,7 @@ export function render(ctx) {
   <header class="top"><div class="brand">TRENDS</div>
     <div class="seg">${[[7, '7D'], [30, '30D'], [90, '90D'], [0, 'ALL']].map(([v, l]) => `<button class="${range === v ? 'on' : ''}" data-act="range" data-v="${v}">${l}</button>`).join('')}</div></header>
 
+  ${tallySection(I, si)}
   <section class="panel enter" ${I()}>
     <div class="tr-head"><span class="nm">The 1% curve</span><span class="sm ${sc(cp.status)}-t">${cp.label}</span></div>
     <div class="between" style="margin-bottom:8px"><span class="mono glow" style="font-size:26px;font-weight:700">${count(cp.value, 3, '×')}</span><span class="lbl">IDEAL ${cp.ideal.toFixed(3)}× · <span style="color:var(--gold)">- - -</span></span></div>
@@ -93,6 +112,7 @@ export function render(ctx) {
   ${charts}`;
   return { html, mount: (root) => root.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]'); if (!el) return;
+    if (el.dataset.act === 'tscope') { tscope = el.dataset.v; sfx.nav(); ctx.go('trends', {}, true); return; }
     if (el.dataset.act === 'range') { range = Number(el.dataset.v); sfx.nav(); ctx.go('trends', {}, true); }
     if (el.dataset.act === 'habit') { sfx.tap(); ctx.openHabit(el.dataset.id); }
   }) };

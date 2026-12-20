@@ -28,8 +28,8 @@ export const IMPACT_LABEL = { 5: 'KEYSTONE', 4: 'HIGH', 3: 'MEDIUM', 2: 'LOW', 1
 // Gradual paths: how many days to go from where you are now to the full goal.
 // Number habits start from your first logged value. Checkbox habits start at `from` days a week.
 export const RAMP = {
-  wake: { days: 14 }, sleep: { days: 14 },          // body clock: full goal within 2 weeks
-  steps: { days: 60 }, screen: { days: 180 },        // slow burns
+  wake: { days: 14, from: '13:00' }, sleep: { days: 14 }, // body clock: full goal within 2 weeks, from a 1pm start
+  steps: { days: 60 }, screen: { days: 180, from: 480 },        // slow burns
   routine: { days: 21, from: 4 }, cook: { days: 45, from: 3 },
   reach: { days: 60, from: 2 }, build: { days: 90, from: 3 },
   mobility: { days: 30, from: 3 }, tidy: { days: 30, from: 3 },
@@ -77,6 +77,8 @@ export function makeDefaults() {
     queue: ['reach', 'build', 'mobility', 'tidy', 'tvtimer'], // ordered by impact
     morningEnds: 15, // check-in switches to "night" at 3pm
     lastBootDay: null,
+    // where you were BEFORE starting. Used for paths and the "time saved" totals. Edit in SYSTEM.
+    baseline: { wake: '13:00', bed: '01:00', screen: 480 },
   };
 
   const identity = [

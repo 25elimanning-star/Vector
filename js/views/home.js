@@ -6,6 +6,7 @@ import { ring, paceBar, cells, count, ICON, sc, burst, celebrate, toast, impactT
 import { compoundChart } from '../charts.js';
 import { pickEdge } from '../content.js';
 import { sfx } from '../sound.js';
+import { tallyCards } from '../totals.js';
 
 const pctTxt = (v) => `${Math.round((v || 0) * 100)}%`;
 
@@ -214,7 +215,7 @@ export function render(ctx) {
       <button class="icon-btn" data-act="reveal" aria-label="Show private names">${L.ui.reveal ? ICON.eye : ICON.eyeoff}</button>
       <button class="icon-btn" data-act="sound" aria-label="Sound">${S.settings.sound ? ICON.sound : ICON.mute}</button></div>
   </header>
-  ${identity}${season}${clock}${core}${banners}${cta}${edge}${focus}${chal}
+  ${identity}${season}${clock}${core}${banners}${cta}${tallyTile(t, I)}${edge}${focus}${chal}
   <h2 class="sec">HABITS · BY IMPACT<span class="sec-r">MOST → LEAST</span></h2>
   <div class="hl">${hrows || '<p class="hint">No habits yet.</p>'}</div>
   <h2 class="sec">MILESTONES<span class="sec-r">▼ = WHERE YOU SHOULD BE</span></h2>
@@ -223,6 +224,15 @@ export function render(ctx) {
   <div class="spacer"></div>`;
 
   return { html, mount: (root) => mount(root, ctx) };
+}
+
+/** one rotating headline from THE TALLY (changes daily) */
+function tallyTile(t, I) {
+  const { cards } = tallyCards('all');
+  const c = cards.filter((x) => x.eq || x.sub);
+  if (!c.length) return '';
+  const pick = c[parse(t).getDate() % c.length];
+  return `<section class="panel tap tally-tile enter" ${I()} data-act="go-trends"><span class="tc-ico">${pick.icon}</span><div><div class="tt-big">${pick.big.toLocaleString()} <span>${pick.unit.toLowerCase()}</span></div><div class="tt-eq">${pick.eq || pick.sub}</div></div><span class="go">${ICON.right}</span></section>`;
 }
 
 function fmtShortEnd(s) { const d = parse(s); return `${monthName(d.getMonth())} ${d.getDate()}`; }

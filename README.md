@@ -4,6 +4,7 @@ A personal habit and goal tracker that runs on your iPhone like an app. It's fre
 
 - **Daily check-in** (morning + night) in under 2 minutes
 - **On-pace bars** for every habit and milestone: ahead, on pace, or behind
+- **The Tally** (Trends tab): totals of everything you log, with comparisons: miles walked (2,100 steps = 1 mile), hours taken back from your phone and extra hours of morning (both measured against your starting point in SYSTEM → Starting point), reps per exercise, height climbed in pull-ups (~0.55 m each), and meals cooked (~$10 saved each vs takeout). Change these assumptions at the top of `js/totals.js`.
 - **1% meter**: your real progress compared with a perfect 1%-a-day year (1.01^365 ≈ 37.8×)
 - **Focus mode**: build one habit at a time, then graduate to the next
 - **Daily EDGE**: one small (or bold) challenge outside your normal day
@@ -99,6 +100,7 @@ Next year: **SYSTEM → Season** → set the start to the new Jan 1.
 - **Impact (5 bars)**: Keystone 5 → Minor 1. Habits are sorted by impact on Home, and impact weights your day score and overall score, so missing a keystone habit costs more than missing a minor one. Change it in each habit's editor.
 - **Path to goal**: tap any habit. A path starts from your first log and moves you to the full goal in steps (wake and sleep: 14 days; steps: 60; screen time: 180). Each day's check-in is judged against *today's step*, not the final goal. "Ahead 3D" means your recent logs already match the step 3 days from now. Change the length, restart, or turn it off on that page.
 - **Legs / Push / Pull**: one exercise a day on a 3-day rotation. Each time an exercise comes back, its target rises (squats +3, push-ups +2, pull-ups +1, starting at 60 / 40 / 40). Do the reps in sets through the day. Extra reps bank toward your pace for that exercise. Edit the numbers in SYSTEM → Challenges.
+- **The Tally** (Trends tab): totals of everything you log, with comparisons: miles walked (2,100 steps = 1 mile), hours taken back from your phone and extra hours of morning (both measured against your starting point in SYSTEM → Starting point), reps per exercise, height climbed in pull-ups (~0.55 m each), and meals cooked (~$10 saved each vs takeout). Change these assumptions at the top of `js/totals.js`.
 - **1% meter**: a day where you hit 80%+ of your habits = +1%, 50–79% = +0.5%, EDGE done = +0.25%, no check-in = 0% (a gap, not a loss).
 - **Chains** follow "never miss twice": one miss cracks a chain (◇), two misses in a row break it.
 - **Focus**: 14 days per habit; it graduates at 11/14 hits. Research suggests habits take ~66 days to become automatic, so graduated habits stay tracked.

@@ -121,7 +121,8 @@ export function autoStartRamps(date) {
     const n = numOf(h, getVal(h, date));
     if (n == null || isNaN(n)) continue;
     r.start = date;
-    r.from = h.type === 'time' ? fromMin(n) : n; // already at goal → the path is simply complete
+    // a starting point you set (SYSTEM → baseline) wins; otherwise your first log is day 1
+    if (r.from == null) r.from = h.type === 'time' ? fromMin(n) : n; // already at goal → the path is simply complete
     changed = true;
   }
   return changed;
