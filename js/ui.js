@@ -47,18 +47,60 @@ export const cells = (list) => `<div class="cells">${list.map((c, i) => `<i clas
 /** number that counts up when shown */
 export const count = (v, dp = 0, suffix = '') => `<span class="num" data-count="${v}" data-dp="${dp}" data-suf="${esc(suffix)}">${Number(v).toFixed(dp)}${esc(suffix)}</span>`;
 
+/** numbers roll into place digit by digit, like an odometer */
+const DIGITS = '0123456789'.split('').map((d) => `<i>${d}</i>`).join('');
 export function runCounts(root, calm) {
   $$('[data-count]', root).forEach((el) => {
     const to = parseFloat(el.dataset.count), dp = +el.dataset.dp || 0, suf = el.dataset.suf || '';
-    if (calm || isNaN(to)) { el.textContent = to.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }) + suf; return; }
-    const t0 = performance.now(), dur = 900 + Math.min(600, Math.abs(to) * 2);
-    const tick = (t) => {
-      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4);
-      el.textContent = (to * e).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }) + suf;
-      if (k < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    const str = isNaN(to) ? String(el.dataset.count) : to.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }) + suf;
+    if (calm || isNaN(to)) { el.textContent = str; return; }
+    let k = 0;
+    el.setAttribute('aria-label', str);
+    el.innerHTML = [...str].map((c) => (/\d/.test(c) ? `<span class="od" aria-hidden="true"><span style="--n:${c};--k:${k++}">${DIGITS}</span></span>` : `<span aria-hidden="true">${esc(c)}</span>`)).join('');
   });
+}
+
+/** cards wipe in as they scroll into view; a batch that appears together staggers */
+export function reveal(root, quiet) {
+  const els = $$('.enter, h2.sec, .brand', root);
+  if (quiet || !('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('rv', 'now')); return; }
+  let batch = 0, reset = null;
+  const io = new IntersectionObserver((ents) => {
+    ents.filter((e) => e.isIntersecting).forEach((e) => {
+      e.target.style.setProperty('--d', `${batch++ * 55}ms`);
+      e.target.classList.add('rv');
+      io.unobserve(e.target);
+    });
+    clearTimeout(reset); reset = setTimeout(() => { batch = 0; }, 140);
+  }, { rootMargin: '0px 0px -4% 0px' });
+  els.forEach((e) => io.observe(e));
+}
+
+/** headlines rise in letter by letter */
+export function splitText(root) {
+  $$('h2.sec, .brand', root).forEach((el) => {
+    [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).forEach((n) => {
+      const w = document.createElement('span');
+      w.className = 'sec-t';
+      w.innerHTML = [...n.textContent].map((c, i) => `<span class="ch" style="--c:${i}">${esc(c)}</span>`).join('');
+      n.replaceWith(w);
+    });
+  });
+}
+
+/** a ripple of ink from wherever you press */
+const INK = '.btn,.toggle,.list-tg button,.counts button,.chipset button,.cl-item,.hrow,.panel.tap,.seg button';
+export function inkOn(isCalm) {
+  document.addEventListener('pointerdown', (e) => {
+    if (isCalm()) return;
+    const t = e.target.closest(INK); if (!t) return;
+    const r = t.getBoundingClientRect();
+    const dot = document.createElement('span');
+    dot.className = 'ink';
+    dot.style.left = `${e.clientX - r.left}px`; dot.style.top = `${e.clientY - r.top}px`;
+    t.appendChild(dot);
+    setTimeout(() => dot.parentNode && dot.parentNode.removeChild(dot), 600);
+  }, { passive: true });
 }
 
 // ---------- toast ----------

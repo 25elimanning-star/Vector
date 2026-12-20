@@ -215,6 +215,7 @@ export function render(ctx) {
       <button class="icon-btn" data-act="reveal" aria-label="Show private names">${L.ui.reveal ? ICON.eye : ICON.eyeoff}</button>
       <button class="icon-btn" data-act="sound" aria-label="Sound">${S.settings.sound ? ICON.sound : ICON.mute}</button></div>
   </header>
+  ${tickerHTML(si, cp)}
   ${identity}${season}${clock}${core}${banners}${cta}${tallyTile(t, I)}${edge}${focus}${chal}
   <h2 class="sec">HABITS · BY IMPACT<span class="sec-r">MOST → LEAST</span></h2>
   <div class="hl">${hrows || '<p class="hint">No habits yet.</p>'}</div>
@@ -224,6 +225,18 @@ export function render(ctx) {
   <div class="spacer"></div>`;
 
   return { html, mount: (root) => mount(root, ctx) };
+}
+
+/** a sports-style ticker of live numbers under the header */
+function tickerHTML(si, cp) {
+  const items = [`${si.warm ? 'WARM-UP' : `SEASON ${si.year}`} · DAY <b>${si.dayN}</b>`, `1% CURVE <b>${cp.value.toFixed(3)}×</b>`];
+  const w = S.habits.find((h) => h.id === 'wake');
+  const pi = w && L.pathInfo(w);
+  if (pi?.state === 'active') items.push(`WAKE STEP <b>${esc(L.stepText(w, pi.today))}</b>`);
+  tallyCards('all').cards.slice(0, 4).forEach((c) => items.push(`${esc(c.unit)} <b>${c.big.toLocaleString()}</b>`));
+  items.push('1.01<sup>365</sup> = <b>37.8×</b>', 'NEVER MISS TWICE');
+  const run = items.map((x) => `<span>${x}</span><span><i>✦</i></span>`).join('');
+  return `<div class="ticker" aria-hidden="true" style="--tlen:${items.length * 4.5}s"><div class="tk">${run}${run}</div></div>`;
 }
 
 /** one rotating headline from THE TALLY (changes daily) */
