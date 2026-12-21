@@ -13,6 +13,8 @@ export function render(ctx, params = {}) {
   if (params.date) st.date = params.date;
   if (params.slot) st.slot = params.slot;
   if (!st.date || st.date > t) st.date = t;
+  // 12am–4am still counts as last night
+  if (!st.slot && new Date().getHours() < 4) { st.slot = 'night'; if (!params.date) st.date = addDays(t, -1); }
   if (!st.slot) st.slot = new Date().getHours() < S.settings.morningEnds ? 'morning' : 'night';
   const { date, slot } = st;
   const items = L.tracked().filter((h) => h.slot === slot);
@@ -22,14 +24,14 @@ export function render(ctx, params = {}) {
   const html = `
   <div class="ci-head">
     <div class="seg"><button class="${slot === 'morning' ? 'on' : ''}" data-act="slot" data-s="morning">☀ AM</button><button class="${slot === 'night' ? 'on' : ''}" data-act="slot" data-s="night">☾ PM</button></div>
-    <div class="ci-date"><button class="icon-btn" data-act="prev" aria-label="Previous day">${ICON.left}</button><span class="d">${date === t ? 'TODAY' : fmtDate(date)}</span>
+    <div class="ci-date"><button class="icon-btn" data-act="prev" aria-label="Previous day">${ICON.left}</button><span class="d">${date === t ? 'TODAY' : date === addDays(t, -1) ? 'LAST NIGHT' : fmtDate(date)}</span>
       <button class="icon-btn" data-act="next" aria-label="Next day" ${date >= t ? 'disabled style="opacity:.25"' : ''}>${ICON.right}</button></div>
   </div>
-  <div class="ci-prog"><div class="lbl"><span>${slot === 'morning' ? 'MORNING' : 'NIGHT'} SEQUENCE${locked ? ' · LOCKED ✓' : ''}</span><span id="ci-count"></span></div><div id="ci-bar"></div></div>
+  <div class="ci-prog"><div class="lbl"><span>${slot === 'morning' ? 'MORNING' : 'NIGHT'} · ${locked ? 'SAVED ✓' : 'TAP WHAT YOU DID'}</span><span id="ci-count"></span></div><div id="ci-bar"></div></div>
   ${items.map((h, i) => card(h, date, i)).join('')}
   ${slot === 'night' ? extras(date, items.length) : ''}
-  <div class="lockin"><button class="btn pri" data-act="lock">${ICON.check}${locked ? 'UPDATE' : 'LOCK IN'} ${slot === 'morning' ? 'MORNING' : 'NIGHT'}</button></div>
-  <p class="hint center">Skip anything you don't know. Missed days show as gaps.</p>`;
+  <div class="lockin"><button class="btn pri" data-act="lock">${ICON.check}${locked ? 'SAVE CHANGES' : 'DONE'}</button></div>
+  <p class="hint center">Everything saves as you tap. Skip anything you don't know.</p>`;
 
   return { html, mount: (root) => mount(root, ctx) };
 }
@@ -41,7 +43,7 @@ function card(h, date, i) {
   return `<section class="card enter ${hit ? 'hit' : ''} ${L.hasVal(h, v) ? 'has' : ''}" style="--i:${i}" data-card="${h.id}">
     <div class="c-hd"><span class="ico">${esc(h.icon || '•')}</span><span class="nm">${esc(L.nameOf(h))}</span><span class="tg">${L.rampActive(h) && L.pathInfo(h).state === 'active' ? 'STEP ' : ''}${L.targetText(h, date)}</span></div>
     <div class="c-body">${widget(h, v, date)}</div>
-    ${h.tiny && h.type !== 'sleep' ? `<div class="tiny"><b>Tiny version:</b> ${esc(h.tiny)}</div>` : ''}
+    ${h.tiny && h.type !== 'sleep' ? `<div class="tiny"><b>Bad day? Just:</b> ${esc(h.tiny)}</div>` : ''}
   </section>`;
 }
 
@@ -108,9 +110,9 @@ function extras(date, n) {
     const e = rec?.edge || { level: S.settings.edgeLevel, roll: 0, done: false };
     const text = e.text || pickEdge(date, e.level, e.roll, S.settings.customEdges || []);
     out += `<section class="card enter ${e.done ? 'hit' : ''}" style="--i:${n}" data-card="__edge">
-      <div class="c-hd"><span class="ico">⚡</span><span class="nm">Today's EDGE</span><span class="tg">+0.25%</span></div>
+      <div class="c-hd"><span class="ico">⚡</span><span class="nm">Bonus challenge</span><span class="tg">OPTIONAL</span></div>
       <p style="margin:0 0 12px;color:var(--dim);font-size:14px">${esc(text)}</p>
-      <button class="toggle ${e.done ? 'on' : ''}" data-act="edge"><span class="bx">${TICK}</span>${e.done ? 'CLEARED' : 'DID IT?'}</button></section>`;
+      <button class="toggle ${e.done ? 'on' : ''}" data-act="edge"><span class="bx">${TICK}</span>${e.done ? 'DONE ✓' : 'DID IT?'}</button></section>`;
   }
   for (const c of L.activeChallenges()) {
     if (L.isReps(c)) {

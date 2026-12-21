@@ -153,7 +153,7 @@ export function pathInfo(h) {
   }
   const delta = reach < 0 ? null : reach - idx;
   const status = recent == null ? 'cal' : reach >= total ? 'done' : reach < 0 ? 'behind' : delta >= 1 ? 'ahead' : delta === 0 ? 'on' : delta >= -3 ? 'slip' : 'behind';
-  const label = recent == null ? 'LOG TO SEE PACE' : reach >= total ? 'AT GOAL LEVEL' : reach < 0 ? 'BELOW START' : delta >= 1 ? `AHEAD ${delta}D` : delta === 0 ? 'ON PACE' : `BEHIND ${-delta}D`;
+  const label = recent == null ? 'LOG A FEW DAYS FIRST' : reach >= total ? 'AT GOAL LEVEL' : reach < 0 ? 'BELOW START' : delta >= 1 ? `AHEAD ${delta}D` : delta === 0 ? 'ON PACE' : `BEHIND ${-delta}D`;
   return { kind, state: idx >= total ? 'complete' : 'active', total, idx, end, steps, today: steps[idx].tgt, tomorrow: steps[Math.min(total, idx + 1)].tgt, reach, recent, delta, status, label };
 }
 
@@ -216,12 +216,12 @@ export const targetRate = (h) => (effTarget(h, today())?.perWeek ?? 7) / 7;
 export function habitPace(h) {
   const t = targetRate(h);
   const r7 = rate(h, 7), r30 = rate(h, 30);
-  if (!r7) return { status: 'new', label: 'STARTS TODAY', ratio: null, fill: 0, target: t, r7, r30 };
+  if (!r7) return { status: 'new', label: 'NEW', ratio: null, fill: 0, target: t, r7, r30 };
   const blended = r30 && r30.cnt > 7 ? 0.6 * r7.rate + 0.4 * r30.rate : r7.rate;
   const ratio = blended / t;
   let status = ratio >= CONFIG.onTrack ? 'on' : ratio >= CONFIG.slipping ? 'slip' : 'behind';
   if (r7.cnt < 3) status = 'cal';
-  const label = { on: ratio > 1.05 && r7.cnt >= 7 ? 'AHEAD' : 'ON TRACK', slip: 'SLIPPING', behind: 'BEHIND', cal: 'CALIBRATING' }[status];
+  const label = { on: ratio > 1.05 && r7.cnt >= 7 ? 'AHEAD' : 'ON TRACK', slip: 'SLIPPING', behind: 'BEHIND', cal: 'STARTING' }[status];
   return { status, label, ratio, fill: blended, target: t, r7, r30 };
 }
 
@@ -404,17 +404,17 @@ export function overall() {
   const parts = [], weights = []; // weighted by impact; milestones + challenges count as MEDIUM (3)
   const add = (v, w = 3) => { parts.push(v); weights.push(w); };
   for (const h of targeted()) { const p = habitPace(h); if (p.ratio != null && p.status !== 'cal') add(clamp(p.ratio, 0, 1), impactOf(h)); }
-  if (!parts.length) return { score: null, status: 'new', label: 'CALIBRATING' }; // need ~3 days of habit data first
+  if (!parts.length) return { score: null, status: 'new', label: 'GETTING STARTED' }; // need ~3 days of habit data first
   for (const m of S.milestones) {
     const p = msPace(m);
     if (p.status === 'done') add(1);
     else if (p.status !== 'empty' && p.elapsed > 0.03) add(clamp(p.pct / p.elapsed, 0, 1));
   }
   for (const c of activeChallenges()) { const p = chPace(c); if (p.kind === 'ramp' ? p.expected > p.todayTarget : p.dayN > 1) add(clamp(p.ratio, 0, 1)); }
-  if (!parts.length) return { score: null, status: 'new', label: 'CALIBRATING' };
+  if (!parts.length) return { score: null, status: 'new', label: 'GETTING STARTED' };
   const score = (sum(parts.map((v, i) => v * weights[i])) / sum(weights)) * 100;
   const status = score >= 90 ? 'on' : score >= 75 ? 'slip' : 'behind';
-  return { score, status, label: { on: 'ON PACE', slip: 'SLIPPING', behind: 'BEHIND PACE' }[status] };
+  return { score, status, label: { on: 'ON TRACK', slip: 'SLIPPING', behind: 'BEHIND' }[status] };
 }
 
 // ---------- focus ----------

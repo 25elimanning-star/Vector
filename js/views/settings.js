@@ -74,6 +74,7 @@ export function render(ctx, params = {}) {
     <div class="fg mt"><label>Check-in switches to night at</label><select class="in" id="morning-ends">${[11, 12, 13, 14, 15, 16, 17, 18].map((h) => `<option value="${h}" ${s.morningEnds === h ? 'selected' : ''}>${h > 12 ? h - 12 : h}:00 ${h >= 12 ? 'PM' : 'AM'}</option>`).join('')}</select></div>`)}
   ${sec('display', '◐', 'DISPLAY + SOUND', `
     ${sw('sound', 'Sound effects', 'Soft clicks and chimes', s.sound)}
+    ${sw('big', 'Bigger text', 'Makes everything easier to read', !!s.bigText)}
     ${sw('calm', 'Calm motion', 'Turns animations way down', s.motion === 'calm')}
     ${sw('hidePrivate', 'Hide private names', 'Private habits show their nickname. The eye button on Home reveals them for a moment.', s.hidePrivate)}
     <div class="fg mt"><label>App name</label><input class="in" id="app-name" value="${esc(s.appName)}" maxlength="14"></div>`)}
@@ -135,7 +136,8 @@ function mount(root, ctx) {
     const set = e.target.closest('[data-set]');
     if (set) {
       const k = set.dataset.set;
-      if (k === 'calm') { s.motion = s.motion === 'calm' ? 'full' : 'calm'; document.documentElement.classList.toggle('calm', s.motion === 'calm'); }
+      if (k === 'big') { s.bigText = !s.bigText; document.documentElement.classList.toggle('big', s.bigText); }
+      else if (k === 'calm') { s.motion = s.motion === 'calm' ? 'full' : 'calm'; document.documentElement.classList.toggle('calm', s.motion === 'calm'); }
       else s[k] = !s[k];
       await save('settings'); sfx.tap(); set.classList.toggle('on'); return;
     }

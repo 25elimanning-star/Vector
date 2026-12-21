@@ -158,6 +158,7 @@ async function importData(file) {
 // ---------- boot ----------
 function applySettings() {
   document.documentElement.classList.toggle('calm', S.settings.motion === 'calm');
+  document.documentElement.classList.toggle('big', !!S.settings.bigText);
   document.title = S.settings.appName;
 }
 

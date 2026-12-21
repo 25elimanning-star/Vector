@@ -7,6 +7,7 @@ import { compoundChart } from '../charts.js';
 import { pickEdge } from '../content.js';
 import { sfx } from '../sound.js';
 import { tallyCards } from '../totals.js';
+import * as M from '../morning.js';
 
 const pctTxt = (v) => `${Math.round((v || 0) * 100)}%`;
 
@@ -19,41 +20,28 @@ export function render(ctx) {
   const chainAll = L.checkinChain();
   let i = 0; const I = () => `style="--i:${i++}"`;
 
-  // ----- season bar -----
-  const ticks = si.warm ? '' : Array.from({ length: 11 }, (_, k) => `<span class="tick" style="left:${((k + 1) / 12) * 100}%"></span>`).join('');
-  const season = `
-  <section class="panel season enter" ${I()}>
-    <div class="row"><span class="lbl">${si.warm ? 'WARM-UP · SEASON 1 STARTS JAN 1' : `SEASON ${si.year}`}</span>
-      <span class="mono"><span class="big">${count(si.dayN)}</span> <span class="lbl">/ ${si.len}</span></span></div>
-    <div class="sbar" style="--w:${(si.pct * 100).toFixed(2)}%"><i></i>${ticks}</div>
-    ${si.warm
-      ? `<p class="hint">Use these ${si.len} days to tune your setup. On Jan 1 everything restarts at Day 1. Your warm-up history stays saved.</p>`
-      : `<div class="months">${Array.from({ length: 12 }, (_, k) => `<span>${monthName((parse(si.start).getMonth() + k) % 12)[0]}</span>`).join('')}</div>`}
-  </section>`;
+  // ----- season: one plain line under the header -----
+  const season = `<p class="season-line enter" ${I()}>${si.warm ? `Warm-up · day ${si.dayN} of ${si.len} · the real year starts Jan 1` : `Day ${si.dayN} of ${si.len}`}</p>`;
 
   // ----- identity -----
   const identity = S.identity.length ? `
   <section class="identity enter" ${I()} data-act="edit-identity">
-    <span class="lbl">// I AM BECOMING</span>
+    <span class="lbl">WHO I'M BECOMING</span>
     ${S.identity.map((x, k) => `<div class="idl"><span style="--i:${k}">${esc(x.text)}</span></div>`).join('')}
   </section>` : '';
 
-  // ----- core gauges -----
-  const scoreV = ov.score == null ? 0 : ov.score / 100;
+  // ----- today: one plain number -----
+  const allT = L.tracked().filter((h) => h.type !== 'text' && h.type !== 'sleep');
+  const doneT = allT.filter((h) => L.hasVal(h, L.getVal(h, t))).length;
+  const scoreWords = ov.score == null ? 'Your score shows up after 3 days of logging.'
+    : ov.status === 'on' ? 'You\'re on track. Keep it boring.' : ov.status === 'slip' ? 'Slipping a little. One good day fixes it.' : 'Behind. Just do today, not everything.';
   const core = `
-  <section class="panel core enter" ${I()}>
-    ${ring(scoreV, { size: 132, stroke: 7, cls: sc(ov.status), inner: `<div><div class="score-n">${ov.score == null ? '--' : count(Math.round(ov.score))}</div><div class="score-l ${sc(ov.status)}-t">${ov.label}</div></div>` })}
-    <div class="meter" data-act="go-trends">
-      <div class="lbl"><span>1% METER</span><span>${cp.n}D</span></div>
-      <div class="x">${count(cp.value, 2, '×')}<small>/ ${cp.ideal.toFixed(2)}×</small></div>
-      <div class="st ${sc(cp.status)}-t">${cp.label}</div>
-      ${compoundChart(cp, true)}
-      <div class="proj">${cp.n === 0 ? '1.01 × 365 DAYS' : si.warm ?`PACE → ${cp.projected.toFixed(1)}× / YR` : `PROJ. ${fmtShortEnd(si.end)} → ${cp.projected.toFixed(1)}×`} · GOAL ${cp.goal.toFixed(1)}×</div>
-    </div>
-    <div class="chips">
-      <span class="chip ${chainAll.cracked ? 'cr' : ''}">${ICON.flame}${chainAll.count}D CHECK-IN CHAIN${chainAll.cracked ? ' ◇' : ''}</span>
-      ${rec?.edge?.done ? '<span class="chip">⚡ EDGE CLEARED</span>' : ''}
-    </div>
+  <section class="panel today-card tap enter" ${I()} data-act="go-trends">
+    ${ring(allT.length ? doneT / allT.length : 0, { size: 84, stroke: 10, ticks: false, cls: doneT === allT.length ? 'ok' : '', inner: `<div class="score-n sm">${doneT}<small>/${allT.length}</small></div>` })}
+    <div class="tc-txt"><h3 class="card-h">TODAY</h3>
+      <p><b>${doneT}</b> of ${allT.length} things logged today.</p>
+      <p class="${sc(ov.status)}-t">${ov.score == null ? '' : `Score ${Math.round(ov.score)}/100 · `}${scoreWords}</p>
+      <p class="lbl">${ICON.flame} ${chainAll.count}-day logging streak</p></div>
   </section>`;
 
   // ----- banners -----
@@ -63,45 +51,11 @@ export function render(ctx) {
   if (daysSinceBackup >= 7) banners += `<div class="banner enter" ${I()}><span>Backup due: ${lb ? `last one ${daysSinceBackup} days ago` : 'you haven\'t saved a backup yet'}.</span><button class="btn sm" data-act="backup">${ICON.download}SAVE</button></div>`;
   const dowN = parse(t).getDay();
   const wkToReflect = dowN === 0 ? weekStart(t) : dowN === 1 ? weekStart(addDays(t, -1)) : null;
-  if (wkToReflect && !S.weeks[wkToReflect]?.saved) banners += `<div class="banner cy enter" ${I()}><span>${dowN === 0 ? 'It\'s Sunday.' : 'Last week\'s'} weekly review is ready. About 10 minutes.</span><button class="btn sm" data-act="go-week" data-w="${wkToReflect}">OPEN</button></div>`;
+  if (wkToReflect && !S.weeks[wkToReflect]?.saved) banners += `<div class="banner cy enter" ${I()}><span>${dowN === 0 ? 'It\'s Sunday. Your' : 'Last week\'s'} weekly review is ready. About 10 minutes.</span><button class="btn sm" data-act="go-week" data-w="${wkToReflect}">OPEN</button></div>`;
 
-  // ----- CLOCK IN: hold to log wake time, then the morning checklist -----
-  const wakeH = clockWake(), routH = clockRoutine();
-  let clock = '';
-  if (wakeH) {
-    const wv = L.getVal(wakeH, t);
-    const late = hour >= (S.settings.morningEnds ?? 15);
-    const pi = L.pathInfo(wakeH);
-    const stepTgt = pi.state === 'active' ? pi.today : wakeH.target;
-    if (!wv && !late) {
-      clock = `<section class="panel clock enter" ${I()}>
-        <div class="lbl">${hour < 12 ? 'GOOD MORNING' : 'STILL WAKING UP?'} · ${stepTgt ? `${pi.state === 'active' ? "TODAY'S STEP" : 'GOAL'} ${esc(L.stepText(wakeH, stepTgt))}` : 'LOG YOUR WAKE TIME'}</div>
-        <button class="clock-btn" data-hold="clock" aria-label="Hold to clock in">
-          <svg viewBox="0 0 120 120" class="clock-ring"><circle cx="60" cy="60" r="54" class="trk"/><circle cx="60" cy="60" r="54" class="prog" pathLength="1"/></svg>
-          <span class="clock-in"><span class="clock-now" data-now>${nowTxt()}</span><b>CLOCK IN</b><span class="sm">HOLD</span></span>
-        </button>
-        <button class="linkish" data-act="go-checkin" data-slot="morning">Woke up earlier? Set the time →</button>
-      </section>`;
-    } else if (wv) {
-      const hit = wakeH.target ? L.isHit(wakeH, wv, t) : true;
-      const items = routH?.items || [];
-      const done = routH ? (L.getVal(routH, t) || []) : [];
-      const all = items.length && items.every((it) => done.includes(it.id));
-      const mins = Math.max(0, (new Date().getHours() * 60 + new Date().getMinutes()) - toMin(wv));
-      if (!all || hour < 12) {
-        clock = `<section class="panel clock on enter ${all ? 'done' : ''}" ${I()}>
-          <div class="between"><span class="lbl">CLOCKED IN ${esc(fmtTime(wv))}</span>
-            <span class="st-tag ${hit ? 'ok' : 'warn'}-t">${wakeH.target ? (hit ? 'ON STEP ✓' : `STEP WAS ${esc(L.stepText(wakeH, stepTgt))}`) : 'LOGGED'}</span></div>
-          ${mins < 600 ? `<div class="awake">AWAKE <b>${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}</b></div>` : ''}
-          ${routH && items.length ? `
-            <div class="between" style="margin-top:12px"><span class="lbl">${esc(L.nameOf(routH))} · ${done.filter((d) => items.some((i) => i.id === d)).length}/${items.length}</span><button class="linkish" data-act="edit-routine">EDIT LIST</button></div>
-            <div class="cl-list">${items.map((it, k) => `<button class="cl-item ${done.includes(it.id) ? 'on' : ''}" style="--i:${k}" data-act="cl-toggle" data-item="${it.id}"><span class="bx">${ICON.check}</span><span>${esc(it.text)}</span></button>`).join('')}</div>
-            ${all ? `<p class="hint center" style="margin:10px 0 0">Morning locked. That's the hard part done.</p>` : ''}` : ''}
-          <button class="linkish" data-act="clock-undo">Undo clock-in</button>
-        </section>`;
-      }
-    }
-  }
+  // ----- morning / tonight -----
+  const mode = M.which();
+  const clock = mode === 'morning' ? M.morningCard(t) : mode === 'night' ? M.nightCard(t, !!S.days[M.nightDate()]?.nDone) : '';
 
   // ----- check-in CTA -----
   const mDone = !!rec?.mDone, nDone = !!rec?.nDone;
@@ -112,8 +66,7 @@ export function render(ctx) {
   <section class="panel tap cta enter ${slotDone ? 'done' : ''}" ${I()} data-act="go-checkin" data-slot="${slot}">
     <div class="cta-ring">${ring(slotItems.length ? filled / slotItems.length : 0, { size: 54, stroke: 9, ticks: false, cls: slotDone ? 'ok' : '' })}</div>
     <div><h3>${slot === 'morning' ? 'MORNING' : 'NIGHT'} CHECK-IN</h3>
-      <p>${slotDone ? 'Locked in. Tap to edit.' : `${filled}/${slotItems.length} logged · under 2 min`}</p>
-      <p class="lbl" style="margin-top:6px">AM ${mDone ? '✓' : '○'} &nbsp; PM ${nDone ? '✓' : '○'}</p></div>
+      <p>${slotDone ? 'Done. Tap to change.' : `${filled} of ${slotItems.length} done · about 2 min`}</p></div>
     <span class="go">${slotDone ? ICON.check : ICON.right}</span>
   </section>`;
 
@@ -123,12 +76,12 @@ export function render(ctx) {
     const e = rec?.edge || { level: S.settings.edgeLevel, roll: 0, done: false };
     const text = e.text || pickEdge(t, e.level, e.roll, S.settings.customEdges || []);
     edge = `
-    <h2 class="sec">TODAY'S EDGE<span class="sec-r">+0.25% BONUS</span></h2>
+    <h2 class="sec">BONUS CHALLENGE<span class="sec-r">OPTIONAL</span></h2>
     <section class="panel edge enter ${e.done ? 'done' : ''}" ${I()}>
       <div class="edge-top"><div class="seg"><button class="${e.level === 'slight' ? 'on' : ''}" data-act="edge-level" data-l="slight">SLIGHT</button><button class="${e.level === 'bold' ? 'on' : ''}" data-act="edge-level" data-l="bold">BOLD</button></div>
         <button class="icon-btn" data-act="edge-roll" aria-label="New challenge" ${e.done ? 'disabled' : ''}>${ICON.dice}</button></div>
       <div class="txt">${esc(text)}</div>
-      <button class="toggle ${e.done ? 'on' : ''}" data-act="edge-done"><span class="bx">${ICON.tick}</span>${e.done ? 'EDGE CLEARED' : 'I DID IT'}</button>
+      <button class="toggle ${e.done ? 'on' : ''}" data-act="edge-done"><span class="bx">${ICON.tick}</span>${e.done ? 'DONE ✓' : 'I DID IT'}</button>
     </section>`;
   }
 
@@ -137,26 +90,26 @@ export function render(ctx) {
   if (f) {
     const ch = L.habitChain(f.h);
     focus = `
-    <h2 class="sec">FOCUS HABIT<span class="sec-r">DAY ${f.dayN}</span></h2>
+    <h2 class="sec">BUILDING NOW<span class="sec-r">DAY ${f.dayN} OF 14</span></h2>
     <section class="panel focus enter tap" ${I()} data-act="habit" data-id="${f.h.id}">
-      <div class="between"><span class="lbl">BUILDING NOW · ONE AT A TIME</span><span class="streak ${ch.cracked ? 'cr' : ''}">${ICON.flame}${ch.count}${ch.cracked ? '◇' : ''}</span></div>
+      <div class="between"><span class="lbl">ONE AT A TIME</span><span class="streak ${ch.cracked ? 'cr' : ''}">${ICON.flame}${ch.count}${ch.cracked ? '◇' : ''}</span></div>
       <div class="f-name">${esc(f.h.icon || '')} ${esc(L.nameOf(f.h))}</div>
-      <div class="f-meta"><span>${Math.min(f.dayN, 14)}/14 DAYS</span><span>${f.hits} HITS · ${f.ready ? 'READY' : f.dayN >= 14 ? `${f.needed} MORE TO GRADUATE` : `NEED ${L.CONFIG.focusHits}`}</span></div>
+      <div class="f-meta"><span>Done ${f.hits} ${f.hits === 1 ? 'time' : 'times'}</span><span>${f.ready ? 'Ready for the next one' : `${Math.max(0, L.CONFIG.focusHits - f.hits)} more to lock it in`}</span></div>
       ${cells(f.cells)}
-      ${f.h.cue ? `<p class="cue"><b>When/then:</b> ${esc(f.h.cue)}${f.h.tiny ? `<br><b>Tiny version:</b> ${esc(f.h.tiny)}` : ''}</p>` : ''}
-      <div class="auto"><div class="lbl"><span>AUTOMATIC IN ~66 DAYS</span><span>${pctTxt(f.auto)}</span></div>${paceBar(f.auto, { status: 'cal', thin: true })}</div>
+      ${f.h.cue ? `<p class="cue"><b>The plan:</b> ${esc(f.h.cue)}${f.h.tiny ? `<br><b>Bad day? Just:</b> ${esc(f.h.tiny)}` : ''}</p>` : ''}
+      <div class="auto"><div class="lbl"><span>HOW AUTOMATIC IT IS</span><span>${pctTxt(f.auto)}</span></div>${paceBar(f.auto, { status: 'cal', thin: true })}</div>
       ${f.ready ? `<div class="ready"><div class="lbl ok-t">FOCUS COMPLETE · ${f.hits}/14</div><p class="hint" style="color:var(--tx)">This habit stays tracked. ${f.next ? `Next up: <b>${esc(L.nameOf(f.next))}</b>` : 'Your queue is empty. Add a habit in Settings.'}</p>
         <button class="btn ok wide mt" data-act="graduate">${f.next ? 'GRADUATE + START NEXT' : 'GRADUATE'}</button></div>` : ''}
     </section>`;
   } else {
     const nx = S.settings.queue[0] && S.habits.find((h) => h.id === S.settings.queue[0]);
-    focus = `<h2 class="sec">FOCUS HABIT</h2><section class="panel enter" ${I()}><p class="hint">No focus habit right now.</p>
+    focus = `<h2 class="sec">BUILDING NOW</h2><section class="panel enter" ${I()}><p class="hint">No focus habit right now.</p>
       ${nx ? `<button class="btn pri wide mt" data-act="start-focus" data-id="${nx.id}">START: ${esc(L.nameOf(nx))}</button>` : '<p class="hint">Add a habit to your queue in Settings.</p>'}</section>`;
   }
 
   // ----- challenges -----
   const chs = L.activeChallenges();
-  const chal = chs.length ? `<h2 class="sec">CHALLENGES</h2>` + chs.map((c) => {
+  const chal = chs.length ? `<h2 class="sec">TODAY'S WORKOUT</h2>` + chs.map((c) => {
     const p = L.chPace(c);
     if (p.kind === 'ramp') {
       const left = Math.max(0, p.todayTarget - p.todayDone);
@@ -166,7 +119,7 @@ export function render(ctx) {
         <div class="c-top"><div><div class="c-name">${pt ? `${esc(pt.day)} DAY · ${esc(pt.name)}` : esc(c.name)}</div>
           <div class="lbl" style="margin-top:3px">${pt ? `${esc(c.name)} · ROUND ${pt.occ}` : `DAY ${p.dayN}`} · TARGET ${fmtNum(p.todayTarget)} ${esc(p.unit)}</div></div>
         <span class="st-tag ${sc(p.status)}-t">${p.label}</span></div>
-        <div class="c-big">${count(p.todayDone)}<small> / ${fmtNum(p.todayTarget)}${left ? ` · ${fmtNum(left)} TO GO` : ' · CLEARED'}</small></div>
+        <div class="c-big">${count(p.todayDone)}<small> / ${fmtNum(p.todayTarget)}${left ? ` · ${fmtNum(left)} left` : ' · done ✓'}</small></div>
         ${paceBar(p.todayDone / p.todayTarget, { status: p.todayDone >= p.todayTarget ? 'on' : 'cal' })}
         <div class="sets">${p.sets.map((n) => `<button class="btn sm" data-act="rep" data-c="${c.id}" data-n="${n}">+${n}</button>`).join('')}<button class="btn sm" data-act="rep-custom" data-c="${c.id}">±</button></div>
         ${pt?.tip ? `<p class="hint">${esc(pt.tip)}</p>` : ''}
@@ -190,7 +143,7 @@ export function render(ctx) {
       <span class="ico">${esc(h.icon || '•')}</span>
       <span class="nm">${esc(L.nameOf(h))}${h.status === 'focus' ? '<span class="fx">FOCUS</span>' : ''}</span>
       <span class="meta">${ch.count ? `<span class="streak ${ch.cracked ? 'cr' : ''}">${ICON.flame}${ch.count}</span>` : ''}<span class="${sc(p.status)}-t">${p.label}</span></span>
-      <div class="sub-line"><span class="rank">#${k + 1}</span>${impactTag(h)}<span class="pct">${(() => { const pi = L.pathInfo(h); return pi.state === 'active' ? `<span class="step-chip ${sc(pi.status)}-t">${esc(L.stepText(h, pi.today))}</span>` : ''; })()}7D ${r7}${L.pathInfo(h).state === 'active' ? '' : ` · 30D ${r30}`}</span></div>
+      <div class="sub-line"><span class="rank">#${k + 1}</span>${impactTag(h)}<span class="pct">${(() => { const pi = L.pathInfo(h); return pi.state === 'active' ? `<span class="step-chip ${sc(pi.status)}-t">today: ${esc(L.stepText(h, pi.today))}</span>` : ''; })()}${p.r7 ? `${p.r7.hits} of last ${p.r7.cnt} days` : 'not logged yet'}</span></div>
       <div class="bar-line">${paceBar(p.fill, { status: p.status, target: p.target })}</div>
     </div>`;
   }).join('');
@@ -215,28 +168,16 @@ export function render(ctx) {
       <button class="icon-btn" data-act="reveal" aria-label="Show private names">${L.ui.reveal ? ICON.eye : ICON.eyeoff}</button>
       <button class="icon-btn" data-act="sound" aria-label="Sound">${S.settings.sound ? ICON.sound : ICON.mute}</button></div>
   </header>
-  ${tickerHTML(si, cp)}
-  ${identity}${season}${clock}${core}${banners}${cta}${tallyTile(t, I)}${edge}${focus}${chal}
-  <h2 class="sec">HABITS · BY IMPACT<span class="sec-r">MOST → LEAST</span></h2>
+  ${season}${clock}${banners}${core}${mode ? '' : cta}${chal}${focus}
+  <h2 class="sec">YOUR HABITS<span class="sec-r">MOST IMPORTANT FIRST</span></h2>
   <div class="hl">${hrows || '<p class="hint">No habits yet.</p>'}</div>
-  <h2 class="sec">MILESTONES<span class="sec-r">▼ = WHERE YOU SHOULD BE</span></h2>
+  ${tallyTile(t, I)}${identity}${edge}
+  <h2 class="sec">BIG GOALS<span class="sec-r">▼ = WHERE YOU SHOULD BE BY NOW</span></h2>
   ${ms}
-  <button class="btn wide enter" ${I()} data-act="new-milestone">${ICON.plus}ADD MILESTONE</button>
+  <button class="btn wide enter" ${I()} data-act="new-milestone">${ICON.plus}ADD A BIG GOAL</button>
   <div class="spacer"></div>`;
 
   return { html, mount: (root) => mount(root, ctx) };
-}
-
-/** a sports-style ticker of live numbers under the header */
-function tickerHTML(si, cp) {
-  const items = [`${si.warm ? 'WARM-UP' : `SEASON ${si.year}`} · DAY <b>${si.dayN}</b>`, `1% CURVE <b>${cp.value.toFixed(3)}×</b>`];
-  const w = S.habits.find((h) => h.id === 'wake');
-  const pi = w && L.pathInfo(w);
-  if (pi?.state === 'active') items.push(`WAKE STEP <b>${esc(L.stepText(w, pi.today))}</b>`);
-  tallyCards('all').cards.slice(0, 4).forEach((c) => items.push(`${esc(c.unit)} <b>${c.big.toLocaleString()}</b>`));
-  items.push('1.01<sup>365</sup> = <b>37.8×</b>', 'NEVER MISS TWICE');
-  const run = items.map((x) => `<span>${x}</span><span><i>✦</i></span>`).join('');
-  return `<div class="ticker" aria-hidden="true" style="--tlen:${items.length * 4.5}s"><div class="tk">${run}${run}</div></div>`;
 }
 
 /** one rotating headline from THE TALLY (changes daily) */
@@ -250,46 +191,16 @@ function tallyTile(t, I) {
 
 function fmtShortEnd(s) { const d = parse(s); return `${monthName(d.getMonth())} ${d.getDate()}`; }
 
-function clockWake() { return S.habits.find((h) => h.id === 'wake' && L.LIVE.includes(h.status)) || L.tracked().find((h) => h.slot === 'morning' && h.type === 'time'); }
 function clockRoutine() { return S.habits.find((h) => h.id === 'routine' && L.LIVE.includes(h.status)) || L.tracked().find((h) => h.slot === 'morning' && h.type === 'checklist'); }
-function nowTxt() { return fmtTime(nowHM()); }
-
-/** press-and-hold clock-in button: fills the ring, commits after HOLD_MS */
-function mountClock(root, ctx, t) {
-  const btn = root.querySelector('[data-hold="clock"]');
-  if (!btn) return;
-  const HOLD_MS = 800;
-  let timer = null;
-  const tick = setInterval(() => { const n = root.querySelector('[data-now]'); if (!n || !n.isConnected) return clearInterval(tick); n.textContent = nowTxt(); }, 15000);
-  const cancel = () => { clearTimeout(timer); timer = null; btn.classList.remove('holding'); };
-  btn.addEventListener('contextmenu', (e) => e.preventDefault());
-  btn.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    btn.classList.add('holding'); sfx.tap();
-    if (navigator.vibrate) navigator.vibrate(10);
-    timer = setTimeout(async () => {
-      timer = null;
-      const w = clockWake(); if (!w) return;
-      const r = day(t); r.v[w.id] = nowHM(); saveDay(t);
-      if (L.autoStartRamps(t)) await saveMeta('habits');
-      btn.classList.remove('holding'); btn.classList.add('fired');
-      if (navigator.vibrate) navigator.vibrate([20, 40, 30]);
-      sfx.complete(); burst(btn);
-      const hit = w.target ? L.isHit(w, r.v[w.id], t) : true;
-      toast(hit ? `Clocked in ${fmtTime(r.v[w.id])}. On step.` : `Clocked in ${fmtTime(r.v[w.id])}. Tomorrow's step is close, you'll get it.`);
-      setTimeout(() => ctx.refresh(), 650);
-    }, HOLD_MS);
-  });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, () => { if (timer) cancel(); }));
-}
 
 function mount(root, ctx) {
   const t = today();
-  mountClock(root, ctx, t);
+  M.mountInputs(root, ctx);
   root.addEventListener('click', async (e) => {
     const el = e.target.closest('[data-act]');
     if (!el) return;
     const a = el.dataset.act;
+    if (await M.handle(a, el, ctx)) return;
     const rec = () => day(t);
     switch (a) {
       case 'go-checkin': sfx.nav(); ctx.go('checkin', { slot: el.dataset.slot }); break;
@@ -304,16 +215,11 @@ function mount(root, ctx) {
         el.classList.toggle('on', on);
         if (on) { sfx.check(); burst(el.querySelector('.bx')); } else sfx.uncheck();
         const all = (h.items || []).every((it) => next.includes(it.id));
-        if (all && on) { if (L.autoStartRamps(t)) saveMeta('habits'); setTimeout(() => celebrate('MORNING LOCKED', 'Routine complete', '✓'), 250); setTimeout(() => ctx.refresh(), 900); }
+        if (all && on) { if (L.autoStartRamps(t)) saveMeta('habits'); const full = M.finishCheck(t); setTimeout(() => celebrate(full ? 'MORNING DONE' : 'FIRST THINGS DONE', full ? 'You got up. That\'s the win.' : 'The hard part is over'), 250); setTimeout(() => ctx.refresh(), 900); }
         else setTimeout(() => ctx.refresh(), 350);
         break;
       }
       case 'edit-routine': { const h = clockRoutine(); if (h) { sfx.tap(); ctx.editHabit(h.id); } break; }
-      case 'clock-undo': {
-        const w = clockWake(); if (!w) break;
-        if (!confirm('Undo clock-in? Your wake time for today will be cleared.')) break;
-        delete rec().v[w.id]; saveDay(t); sfx.uncheck(); ctx.refresh(); break;
-      }
       case 'go-week': sfx.nav(); ctx.go('week', { week: el.dataset.w }); break;
       case 'edit-identity': sfx.nav(); ctx.go('settings', { open: 'identity' }); break;
       case 'habit': sfx.tap(); ctx.openHabit(el.dataset.id); break;
