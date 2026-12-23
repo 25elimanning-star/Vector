@@ -2,7 +2,7 @@
 import { S, day, saveDay, saveMeta } from '../db.js';
 import { today, fmtDate, esc, fmtNum, diffDays, monthName, parse, addDays, weekStart, nowHM, fmtTime, toMin } from '../util.js';
 import * as L from '../logic.js';
-import { ring, paceBar, cells, count, ICON, sc, burst, celebrate, toast, impactTag } from '../ui.js';
+import { ring, paceBar, cells, count, ICON, sc, burst, celebrate, toast, impactTag, hIcon } from '../ui.js';
 import { compoundChart } from '../charts.js';
 import { pickEdge } from '../content.js';
 import { sfx } from '../sound.js';
@@ -82,7 +82,7 @@ export function render(ctx) {
       <div class="edge-top"><div class="seg"><button class="${e.level === 'slight' ? 'on' : ''}" data-act="edge-level" data-l="slight">SLIGHT</button><button class="${e.level === 'bold' ? 'on' : ''}" data-act="edge-level" data-l="bold">BOLD</button></div>
         <button class="icon-btn" data-act="edge-roll" aria-label="New challenge" ${e.done ? 'disabled' : ''}>${ICON.dice}</button></div>
       <div class="txt">${esc(text)}</div>
-      <button class="toggle ${e.done ? 'on' : ''}" data-act="edge-done"><span class="bx">${ICON.tick}</span>${e.done ? 'DONE ✓' : 'I DID IT'}</button>
+      <button class="toggle ${e.done ? 'on' : ''}" data-act="edge-done"><span class="bx">${ICON.tick}</span>${e.done ? 'DONE' : 'I DID IT'}</button>
     </section>`;
   }
 
@@ -93,8 +93,8 @@ export function render(ctx) {
     focus = `
     <h2 class="sec">BUILDING NOW<span class="sec-r">DAY ${f.dayN} OF 14</span></h2>
     <section class="panel focus enter tap" ${I()} data-act="habit" data-id="${f.h.id}">
-      <div class="between"><span class="lbl">ONE AT A TIME</span><span class="streak ${ch.cracked ? 'cr' : ''}">${ICON.flame}${ch.count}${ch.cracked ? '◇' : ''}</span></div>
-      <div class="f-name">${esc(f.h.icon || '')} ${esc(L.nameOf(f.h))}</div>
+      <div class="between"><span class="lbl">ONE AT A TIME</span><span class="streak ${ch.cracked ? 'cr' : ''}">${ICON.flame}${ch.count}${ch.cracked ? '*' : ''}</span></div>
+      <div class="f-name"><span class="f-ico">${hIcon(f.h)}</span>${esc(L.nameOf(f.h))}</div>
       <div class="f-meta"><span>Done ${f.hits} ${f.hits === 1 ? 'time' : 'times'}</span><span>${f.ready ? 'Ready for the next one' : `${Math.max(0, L.CONFIG.focusHits - f.hits)} more to lock it in`}</span></div>
       ${cells(f.cells)}
       ${f.h.cue ? `<p class="cue"><b>The plan:</b> ${esc(f.h.cue)}${f.h.tiny ? `<br><b>Bad day? Just:</b> ${esc(f.h.tiny)}` : ''}</p>` : ''}
@@ -120,7 +120,7 @@ export function render(ctx) {
         <div class="c-top"><div><div class="c-name">${pt ? `${esc(pt.day)} DAY · ${esc(pt.name)}` : esc(c.name)}</div>
           <div class="lbl" style="margin-top:3px">${pt ? `${esc(c.name)} · ROUND ${pt.occ}` : `DAY ${p.dayN}`} · TARGET ${fmtNum(p.todayTarget)} ${esc(p.unit)}</div></div>
         <span class="st-tag ${sc(p.status)}-t">${p.label}</span></div>
-        <div class="c-big">${count(p.todayDone)}<small> / ${fmtNum(p.todayTarget)}${left ? ` · ${fmtNum(left)} left` : ' · done ✓'}</small></div>
+        <div class="c-big">${count(p.todayDone)}<small> / ${fmtNum(p.todayTarget)}${left ? ` · ${fmtNum(left)} left` : ' · done'}</small></div>
         ${paceBar(p.todayDone / p.todayTarget, { status: p.todayDone >= p.todayTarget ? 'on' : 'cal' })}
         <div class="sets">${p.sets.map((n) => `<button class="btn sm" data-act="rep" data-c="${c.id}" data-n="${n}">+${n}</button>`).join('')}<button class="btn sm" data-act="rep-custom" data-c="${c.id}">±</button></div>
         ${pt?.tip ? `<p class="hint">${esc(pt.tip)}</p>` : ''}
@@ -141,7 +141,7 @@ export function render(ctx) {
     const r7 = p.r7 ? `${p.r7.hits}/${p.r7.cnt}` : '--';
     const r30 = p.r30 ? pctTxt(p.r30.rate) : '--';
     return `<div class="hrow enter" ${I()} data-act="habit" data-id="${h.id}">
-      <span class="ico">${esc(h.icon || '•')}</span>
+      <span class="ico">${hIcon(h)}</span>
       <span class="nm">${esc(L.nameOf(h))}${h.status === 'focus' ? '<span class="fx">FOCUS</span>' : ''}</span>
       <span class="meta">${ch.count ? `<span class="streak ${ch.cracked ? 'cr' : ''}">${ICON.flame}${ch.count}</span>` : ''}<span class="${sc(p.status)}-t">${p.label}</span></span>
       <div class="sub-line"><span class="rank">#${k + 1}</span>${impactTag(h)}<span class="pct">${(() => { const pi = L.pathInfo(h); return pi.state === 'active' ? `<span class="step-chip ${sc(pi.status)}-t">today: ${esc(L.stepText(h, pi.today))}</span>` : ''; })()}${p.r7 ? `${p.r7.hits} of last ${p.r7.cnt} days` : 'not logged yet'}</span></div>
@@ -156,7 +156,7 @@ export function render(ctx) {
       ? `${m.steps.filter((s) => s.done).length}/${m.steps.length} STEPS`
       : `${fmtNum(L.msCurrent(m))} / ${fmtNum(m.goal)} ${esc(m.unit || '')}`;
     return `<section class="panel ms tap enter" ${I()} data-act="milestone" data-id="${m.id}">
-      <div class="ms-top"><div class="ms-name"><span class="ico">${esc(m.icon || '◇')}</span>${esc(L.nameOf(m))}</div><span class="st-tag ${sc(p.status)}-t">${p.label}</span></div>
+      <div class="ms-top"><div class="ms-name"><span class="ico">${hIcon(m.icon || 'flag')}</span>${esc(L.nameOf(m))}</div><span class="st-tag ${sc(p.status)}-t">${p.label}</span></div>
       ${paceBar(p.pct, { marker: p.status === 'done' ? null : p.elapsed, status: p.status })}
       <div class="ms-nums"><span>${nums} · ${pctTxt(p.pct)}</span><span>${p.daysLeft >= 0 ? `${p.daysLeft}D LEFT` : 'PAST DUE'} · ▼ PACE ${pctTxt(p.elapsed)}</span></div>
     </section>`;
@@ -187,7 +187,7 @@ function tallyTile(t, I) {
   const c = cards.filter((x) => x.eq || x.sub);
   if (!c.length) return '';
   const pick = c[parse(t).getDate() % c.length];
-  return `<section class="panel tap tally-tile enter" ${I()} data-act="go-trends"><span class="tc-ico">${pick.icon}</span><div><div class="tt-big">${pick.big.toLocaleString()} <span>${pick.unit.toLowerCase()}</span></div><div class="tt-eq">${pick.eq || pick.sub}</div></div><span class="go">${ICON.right}</span></section>`;
+  return `<section class="panel tap tally-tile enter" ${I()} data-act="go-trends"><span class="tc-ico">${hIcon(pick.icon)}</span><div><div class="tt-big">${pick.big.toLocaleString()} <span>${pick.unit.toLowerCase()}</span></div><div class="tt-eq">${pick.eq || pick.sub}</div></div><span class="go">${ICON.right}</span></section>`;
 }
 
 function fmtShortEnd(s) { const d = parse(s); return `${monthName(d.getMonth())} ${d.getDate()}`; }

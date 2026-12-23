@@ -4,7 +4,7 @@
 // ============================================================
 import { today, parse, ymd } from './util.js';
 
-export const SCHEMA = 3; // data format version (see db.js migrations)
+export const SCHEMA = 4; // data format version (see db.js migrations)
 
 // How much each starting habit moves the needle (5 = keystone … 1 = minor), and why.
 // Change these per habit in the app: SYSTEM → Habits → Impact.
@@ -36,7 +36,7 @@ export const RAMP = {
 };
 
 // Walk or run: replaces steps (hard to measure). Log miles from your phone's Health app or a map.
-export const MOVE = { id: 'move', name: 'Walk or run', icon: '➶', slot: 'night', type: 'number', unit: 'mi', status: 'active',
+export const MOVE = { id: 'move', name: 'Walk or run', icon: 'run', slot: 'night', type: 'number', unit: 'mi', status: 'active',
   target: { op: '>=', value: 2, perWeek: 5 }, cue: 'After class, I walk the long way home or go for my run.', tiny: 'Walk 10 minutes. That is about half a mile.' };
 // Run days for the 5K plan (0 = Sun … 6 = Sat)
 export const RUN_DAYS = [1, 3, 5];
@@ -98,13 +98,13 @@ export function makeDefaults() {
   // status: focus | active | built | queued | paused
   const H = (o) => ({ private: false, nick: '', icon: '', cue: '', tiny: '', since: t, created: t, ...o });
   const habits = [
-    H({ id: 'wake', name: 'Wake at the same time (7–8am)', icon: '☀', slot: 'morning', type: 'time', status: 'focus',
+    H({ id: 'wake', name: 'Wake at the same time (7–8am)', icon: 'sun', slot: 'morning', type: 'time', status: 'focus',
       target: { op: 'between', value: '07:00', value2: '08:00', perWeek: 6 },
       cue: 'When my alarm goes off, I put both feet on the floor and open the blinds.', tiny: 'Out of bed within 5 minutes of the alarm.' }),
-    H({ id: 'sleep', name: '8 hours of sleep', icon: '☾', slot: 'morning', type: 'sleep', status: 'active',
+    H({ id: 'sleep', name: '8 hours of sleep', icon: 'moon', slot: 'morning', type: 'sleep', status: 'active',
       target: { op: '>=', value: 8, perWeek: 5 },
       cue: 'When the TV timer is set, the phone goes on the charger across the room.', tiny: 'In bed 8.5 hours before my alarm.' }),
-    H({ id: 'routine', name: 'Morning routine done', icon: '◎', slot: 'morning', type: 'checklist', status: 'active',
+    H({ id: 'routine', name: 'Morning routine done', icon: 'list', slot: 'morning', type: 'checklist', status: 'active',
       items: [
         { id: 'r1', text: 'Make bed' },
         { id: 'r2', text: 'Big glass of water' },
@@ -113,31 +113,31 @@ export function makeDefaults() {
         { id: 'r5', text: 'Write my top 3 for today' },
       ],
       target: { perWeek: 6 }, cue: 'After my feet hit the floor, I make my bed first.', tiny: 'Make bed + water.' }),
-    H({ id: 'physical', name: 'Do something physical', icon: '⚡', slot: 'night', type: 'activity', status: 'active',
+    H({ id: 'physical', name: 'Do something physical', icon: 'bolt', slot: 'night', type: 'activity', status: 'active',
       options: ['Gym', 'Bouldering', 'Walk', 'Run', 'Push-ups', 'Sport', 'Other'],
       target: { op: '>=', value: 1, perWeek: 6 }, cue: 'After class, I go straight to my activity before going home.', tiny: '10-minute walk counts.' }),
     H(MOVE),
-    H({ id: 'cook', name: 'Cook my own meals', icon: '◈', slot: 'night', type: 'count', min: 0, max: 3, unit: 'meals', status: 'active',
+    H({ id: 'cook', name: 'Cook my own meals', icon: 'pan', slot: 'night', type: 'count', min: 0, max: 3, unit: 'meals', status: 'active',
       target: { op: '>=', value: 1, perWeek: 5 }, cue: 'On Sunday, I pick 3 easy meals and buy what I need.', tiny: 'Make one simple meal.' }),
-    H({ id: 'screen', name: 'Screen time under target', icon: '▣', slot: 'night', type: 'duration', status: 'active',
+    H({ id: 'screen', name: 'Screen time under target', icon: 'phone', slot: 'night', type: 'duration', status: 'active',
       target: { op: '<=', value: 240, perWeek: 5 }, cue: 'When I open my phone with no reason, I put it face down.', tiny: 'No phone during meals.' }),
-    H({ id: 'personal', name: 'Personal streak goal', nick: 'Project X', icon: '◆', private: true, slot: 'night', type: 'check', status: 'active',
+    H({ id: 'personal', name: 'Personal streak goal', nick: 'Project X', icon: 'lock', private: true, slot: 'night', type: 'check', status: 'active',
       target: { perWeek: 7 }, cue: 'Edit this in Settings → Habits. Only you can see the real name.', tiny: '' }),
-    H({ id: 'bedtime', name: 'Bedtime', icon: '◐', slot: 'night', type: 'time', status: 'active', target: null }),
-    H({ id: 'energy', name: 'Energy / mood', icon: '◉', slot: 'night', type: 'slider', min: 1, max: 10, step: 1,
+    H({ id: 'bedtime', name: 'Bedtime', icon: 'bed', slot: 'night', type: 'time', status: 'active', target: null }),
+    H({ id: 'energy', name: 'Energy / mood', icon: 'pulse', slot: 'night', type: 'slider', min: 1, max: 10, step: 1,
       minLabel: 'Drained', maxLabel: 'Unstoppable', status: 'active', target: null }),
-    H({ id: 'note', name: 'One-line note', icon: '✎', slot: 'night', type: 'text', status: 'active', target: null }),
+    H({ id: 'note', name: 'One-line note', icon: 'pen', slot: 'night', type: 'text', status: 'active', target: null }),
 
     // Queue: these become active one at a time through Focus mode
-    H({ id: 'tvtimer', name: 'TV sleep timer set before bed', icon: '◷', slot: 'night', type: 'check', status: 'queued',
+    H({ id: 'tvtimer', name: 'TV sleep timer set before bed', icon: 'timer', slot: 'night', type: 'check', status: 'queued',
       target: { perWeek: 6 }, cue: 'When I get into bed, I set the timer before anything else.', tiny: 'Set the timer.' }),
-    H({ id: 'mobility', name: 'Mobility / stretching 10 min', icon: '∿', slot: 'night', type: 'check', status: 'queued',
+    H({ id: 'mobility', name: 'Mobility / stretching 10 min', icon: 'stretch', slot: 'night', type: 'check', status: 'queued',
       target: { perWeek: 5 }, cue: 'When I start a show, I stretch on the floor for the first 10 minutes.', tiny: '2 minutes of stretching.' }),
-    H({ id: 'reach', name: 'Reach out to a friend or family', icon: '✆', slot: 'night', type: 'check', status: 'queued',
+    H({ id: 'reach', name: 'Reach out to a friend or family', icon: 'chat', slot: 'night', type: 'check', status: 'queued',
       target: { perWeek: 5 }, cue: 'After lunch, I message one person I care about.', tiny: 'Send one text.' }),
-    H({ id: 'tidy', name: 'Clean / tidy 10 min', icon: '✦', slot: 'night', type: 'check', status: 'queued',
+    H({ id: 'tidy', name: 'Clean / tidy 10 min', icon: 'spark', slot: 'night', type: 'check', status: 'queued',
       target: { perWeek: 5 }, cue: 'When I get home, I set a 10-minute timer and tidy.', tiny: 'Put away 5 things.' }),
-    H({ id: 'build', name: 'Work on making money / building', icon: '▲', slot: 'night', type: 'check', status: 'queued',
+    H({ id: 'build', name: 'Work on making money / building', icon: 'build', slot: 'night', type: 'check', status: 'queued',
       target: { perWeek: 5 }, cue: 'After dinner, I open my project for at least 25 minutes.', tiny: 'Open the project for 5 minutes.' }),
   ];
   habits.forEach((h) => {
@@ -147,9 +147,9 @@ export function makeDefaults() {
   });
 
   const milestones = [
-    { id: 'backflip', name: 'Backflip on solid ground', icon: '↻', private: false, kind: 'checklist', start: t, due: '2027-06-30',
+    { id: 'backflip', name: 'Backflip on solid ground', icon: 'flip', private: false, kind: 'checklist', start: t, due: '2027-06-30',
       steps: [], created: t },
-    { id: '5k', name: 'Run a 5K without stopping', icon: '➶', private: false, kind: 'checklist', start: t, due: '2027-12-31', created: t,
+    { id: '5k', name: 'Run a 5K without stopping', icon: 'run', private: false, kind: 'checklist', start: t, due: '2027-12-31', created: t,
       steps: [
         'Run 1 min / walk 1.5 min × 8 (3 runs that week)',
         'Run 1.5 min / walk 2 min × 6',

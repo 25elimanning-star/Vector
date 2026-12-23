@@ -1,7 +1,7 @@
 // TODAY'S LIST — exactly what to do today, in the order of the day.
 // Morning → during the day → tonight. Each line says the exact target for today.
 import { S, day, saveDay, saveMeta } from './db.js';
-import { today, addDays, esc, fmtTime, fromMin, toMin, fmtNum, parse } from './util.js';
+import { today, addDays, esc, fmtTime, fromMin, toMin, fmtNum, parse, diffDays } from './util.js';
 import * as L from './logic.js';
 import { ICON, burst, celebrate, toast } from './ui.js';
 import { RUN_DAYS } from './defaults.js';
@@ -25,17 +25,36 @@ export function runPlan(t = today()) {
 }
 
 // ---------- bedtime ----------
-/** lights-out time for tonight: tomorrow's wake target minus your sleep goal, minus 15 min to fall asleep */
+/**
+ * In-bed time for tonight. The strictest of three rules wins (but never earlier than your bedtime goal):
+ *  1. sleep math: tomorrow's wake-up target − your sleep goal − 15 min to fall asleep
+ *  2. a bedtime path: from your starting bedtime to your goal (default 11:00 PM) over the same 14 days as waking up
+ *  3. beat last night: 15 minutes earlier than you actually got in bed last night
+ */
+export const BED_GOAL = '23:00';
 export function lightsOut(nd) {
   const wake = live('wake'), sleep = S.habits.find((x) => x.type === 'sleep' && L.LIVE.includes(x.status) && x.target);
   if (!wake?.target) return null;
+  const late = (m) => (m < 720 ? m + 1440 : m); // after-midnight counts as later
   const tmr = addDays(nd, 1);
   const wt = L.effTarget(wake, tmr) || wake.target;
   const wakeBy = wt.op === 'between' ? wt.value2 : wt.value;
   const hrs = Number((sleep && (L.effTarget(sleep, tmr) || sleep.target).value) || 8);
-  let m = toMin(wakeBy) - Math.round(hrs * 60) - 15;
-  if (m < 0) m += 1440;
-  return { bed: fromMin(m), wakeBy, hrs };
+  const goal = late(toMin(S.settings.bedGoal || BED_GOAL));
+
+  const rules = [];
+  rules.push({ m: late((toMin(wakeBy) - Math.round(hrs * 60) - 15 + 1440) % 1440), why: `${hrs}h of sleep before your ${fmtTime(wakeBy)} wake-up` });
+  const startBed = late(toMin(S.settings.baseline?.bed || '01:00'));
+  const startDay = wake.ramp?.start || S.settings.warmupStart || nd;
+  const days = wake.ramp?.days || 14;
+  const k = Math.min(1, Math.max(0, diffDays(startDay, nd) / days));
+  if (startBed > goal) rules.push({ m: Math.round(startBed + (goal - startBed) * k), why: `day ${Math.min(days, Math.round(k * days))} of ${days} on your bedtime path to ${fmtTime(fromMin(goal % 1440))}` });
+  const last = S.days[addDays(nd, -1)]?.v?.bedtime;
+  if (last) rules.push({ m: late(toMin(last)) - 15, why: `15 min earlier than last night (${fmtTime(last)})` });
+
+  const pick = rules.reduce((x, y) => (y.m < x.m ? y : x));
+  const m = Math.max(goal, Math.floor(pick.m / 5) * 5);
+  return { bed: fromMin(m % 1440), wakeBy, hrs, why: m === goal && pick.m < goal ? 'your bedtime goal' : pick.why, lastBed: last || null, lastAsleep: S.days[addDays(nd, -1)]?.asleep || null };
 }
 
 // ---------- the list ----------
@@ -61,7 +80,7 @@ function lineFor(h, t) {
 
 const row = (x, k) => `
   <button class="td ${x.done ? 'done' : ''} ${x.now && !x.done ? 'part' : ''}" style="--k:${k}" data-act="${x.tap}" ${x.id ? `data-id="${x.id}"` : ''} ${x.slot ? `data-slot="${x.slot}"` : ''}>
-    <span class="td-bx" aria-hidden="true">${ICON.check}</span>
+    <span class="td-bx" aria-hidden="true">${ICON.tick}</span>
     <span class="td-t"><b>${esc(x.what)}</b>${x.amt ? ` <span class="td-a">${esc(x.amt)}</span>` : ''}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span>
     ${x.now ? `<span class="td-n">${esc(x.now)}</span>` : ''}
     <span class="sr">${x.done ? 'done' : 'not done'}</span>
@@ -98,7 +117,7 @@ export function todayList(t) {
 
   // tonight
   const nd = t; const lo = lightsOut(nd);
-  if (lo) groups.night.push({ what: 'Lights out', amt: `by ${fmtTime(lo.bed)}`, now: rec.v?.bedtime ? fmtTime(rec.v.bedtime) : '', done: !!rec.v?.bedtime, tap: 'td-home' });
+  if (lo) groups.night.push({ what: 'In bed, lights out', amt: `by ${fmtTime(lo.bed)}`, now: rec.v?.bedtime ? fmtTime(rec.v.bedtime) : '', done: !!rec.v?.bedtime, tap: 'td-home' });
   groups.night.push({ what: 'Pick tomorrow\'s reason to get up', done: !!rec.tmr, tap: 'td-home' });
   groups.night.push({ what: 'Log your day', amt: '2 min', done: !!rec.nDone, tap: 'td-open', slot: 'night' });
 
@@ -126,7 +145,7 @@ export function runPanel(t) {
     <p class="run-now">${esc(rp.step.text)}</p>
     <p class="hint">${rp.isDay ? 'Today is a run day.' : `Run days: ${runDays().map((d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]).join(', ')}.`} Runs at this step: <b>${rp.runs}</b>${rp.ready ? '. Felt OK? Move up.' : ' (do 3, then move up)'}</p>
     <div class="run-btns">
-      <button class="big-btn ${rp.doneToday ? 'ghost' : ''}" data-act="td-run">${rp.doneToday ? 'RAN TODAY ✓' : 'I DID TODAY\'S RUN'}</button>
+      <button class="big-btn ${rp.doneToday ? 'ghost' : ''}" data-act="td-run">${rp.doneToday ? 'RAN TODAY' : 'I DID TODAY\'S RUN'}</button>
       ${rp.runs >= 1 ? `<button class="btn wide ${rp.ready ? 'pri' : ''}" data-act="run-next">NEXT STEP →</button>` : ''}
     </div>
     <div class="run-pace">${(() => { const p = L.msPace(rp.m); return `<span>${Math.round(pct * 100)}% of the way</span><span>${p.label} · goal Dec 31</span>`; })()}</div>

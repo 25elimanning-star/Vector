@@ -1,6 +1,7 @@
 // MORNING + TONIGHT — the simple, one-question-at-a-time wake-up flow.
 // Data it writes:
-//   day(yesterday).v.bedtime  = when you fell asleep (sleep hours fill in automatically)
+//   day(yesterday).v.bedtime  = when you got in bed (the I'M GOING TO SLEEP button)
+//   day(yesterday).asleep     = when you actually fell asleep (sleep hours use this)
 //   day(today).v.wake         = when you woke up
 //   day(today).up             = when you got out of bed
 //   day(today).why            = reason to get up (set this morning)
@@ -38,7 +39,7 @@ const reasonPicker = (cur, act) => `
 
 const step = (n, state, title, body, value = '') => `
   <div class="mstep ${state}">
-    <div class="ms-h"><span class="ms-n" aria-hidden="true">${state === 'done' ? ICON.check : n}</span><span class="ms-t">${title}</span>${value ? `<span class="ms-v">${value}</span>` : ''}</div>
+    <div class="ms-h"><span class="ms-n" aria-hidden="true">${state === 'done' ? ICON.tick : n}</span><span class="ms-t">${title}</span>${value ? `<span class="ms-v">${value}</span>` : ''}</div>
     ${body ? `<div class="ms-b">${body}</div>` : ''}
   </div>`;
 
@@ -46,7 +47,7 @@ const step = (n, state, title, body, value = '') => `
 export function morningCard(t) {
   const rec = S.days[t], y = S.days[addDays(t, -1)];
   const w = wakeHabit(), rt = routHabit();
-  const wake = rec?.v?.wake, up = rec?.up, bed = y?.v?.bedtime;
+  const wake = rec?.v?.wake, up = rec?.up, inBedAt = y?.v?.bedtime, bed = y?.asleep;
   const why = reasonToday(t);
   const pi = w ? L.pathInfo(w) : { state: 'none' };
   const goal = w && (pi.state === 'active' ? pi.today : w.target);
@@ -75,8 +76,10 @@ export function morningCard(t) {
     <button class="big-btn" data-act="m-up-now">I'M OUT OF BED</button>
     ${inBed >= 15 ? `<p class="hint">Got up earlier? Tap the time:</p><div class="quick">${[0, 15, 30, 60, 90, 120].filter((m) => m < inBed).map((m) => `<button class="chip-btn" data-act="m-up-after" data-m="${m}">${esc(fmtTime(fromMin(toMin(wake) + m)))}</button>`).join('')}</div>` : ''}` : '';
 
+  const bedOpts = inBedAt ? [0, 15, 30, 60, 120, 180].map((m) => fromMin((toMin(inBedAt) + m) % 1440)) : ['23:00', '00:00', '01:00', '02:00', '03:00'];
   const bedBody = cur === 'bed' ? `
-    <div class="quick">${['23:00', '00:00', '01:00', '02:00', '03:00'].map((v) => `<button class="chip-btn" data-act="m-bed" data-v="${v}">${fmtTime(v)}</button>`).join('')}</div>
+    ${inBedAt ? `<p class="hint" style="margin-top:0">You got in bed at <b>${esc(fmtTime(inBedAt))}</b>. When did you actually fall asleep?</p>` : ''}
+    <div class="quick">${bedOpts.map((v, i) => `<button class="chip-btn" data-act="m-bed" data-v="${v}">${inBedAt && i === 0 ? 'Right away' : fmtTime(v)}</button>`).join('')}</div>
     <div class="or-row"><span>other time</span><input class="field time" type="time" data-mt="bed" aria-label="Time you fell asleep"></div>` : '';
 
   const firstBody = (cur === 'first' || cur === 'done') && items.length ? `
@@ -84,15 +87,18 @@ export function morningCard(t) {
     <button class="linkish" data-act="edit-routine">Change this list</button>` : '';
 
   const avg = avgLag(t);
+  const onset = inBedAt && bed ? ((toMin(bed) - toMin(inBedAt) + 1440) % 1440) : null;
   const sleepH = w ? L.sleepHours(S.habits.find((h) => h.id === 'sleep') || { id: 'sleep' }, t) : null;
   const summary = cur === 'done' ? `<div class="m-sum">
       <div><b>${sleepH != null ? fmtDur(Math.round(sleepH * 60)) : '--'}</b><span>slept</span></div>
+      <div><b>${onset != null ? dur(onset) : '--'}</b><span>to fall asleep</span></div>
       <div><b>${esc(fmtTime(wake))}</b><span>woke up</span></div>
       <div><b>${lag != null ? dur(lag) : '--'}</b><span>to get up</span></div></div>
+      ${onset != null && onset > 30 ? `<p class="hint center">${dur(onset)} to fall asleep is long. Tonight: if you're not asleep in 20 min, get up, keep lights dim, no phone, and go back when you're sleepy.</p>` : ''}
       ${avg != null && lag != null ? `<p class="hint center">${lag <= avg ? `Faster than your usual ${dur(avg)}. Nice.` : `Your usual is ${dur(avg)}. Tomorrow, beat it.`}</p>` : ''}` : '';
 
   return `<section class="panel morning enter" aria-label="Morning">
-    <div class="between"><h3 class="card-h">${cur === 'done' ? 'MORNING DONE ✓' : 'GOOD MORNING'}</h3><span class="lbl">${['wake', 'up', 'bed', 'first'].filter((k) => k !== cur && (k === 'wake' ? wake : k === 'up' ? up : k === 'bed' ? bed : allDone)).length}/4</span></div>
+    <div class="between"><h3 class="card-h">${cur === 'done' ? 'MORNING DONE' : 'GOOD MORNING'}</h3><span class="lbl">${['wake', 'up', 'bed', 'first'].filter((k) => k !== cur && (k === 'wake' ? wake : k === 'up' ? up : k === 'bed' ? bed : allDone)).length}/4</span></div>
     ${cur === 'done' ? summary : whyBlock}
     ${cur === 'done' ? '' : `<div class="msteps">
       ${step(1, st('wake', !!wake), 'Wake up', wakeBody, wake ? `<button class="val-btn" data-act="m-clear" data-k="wake">${esc(fmtTime(wake))}</button>` : '')}
@@ -101,7 +107,7 @@ export function morningCard(t) {
       ${items.length ? step(4, st('first', allDone), 'Before anything else', cur === 'first' ? firstBody : '', `${done.filter((d) => items.some((i) => i.id === d)).length}/${items.length}`) : ''}
     </div>`}
     ${cur === 'done' ? `<details class="m-more"><summary>See or change this morning</summary>${firstBody}
-      <div class="m-edit">${[['wake', 'Woke up', wake], ['up', 'Out of bed', up], ['bed', 'Fell asleep', bed]].map(([k, l, v]) => `<label>${l}<input class="field time" type="time" data-mt="${k}" value="${v || ''}"></label>`).join('')}</div></details>` : ''}
+      <div class="m-edit">${[['inbed', 'Got in bed', inBedAt], ['bed', 'Fell asleep', bed], ['wake', 'Woke up', wake], ['up', 'Out of bed', up]].map(([k, l, v]) => `<label>${l}<input class="field time" type="time" data-mt="${k}" value="${v || ''}"></label>`).join('')}</div></details>` : ''}
   </section>`;
 }
 
@@ -124,13 +130,15 @@ export function nightCard(t, checkinDone) {
     <button class="linkish" data-act="bed-undo">Not in bed yet? Undo</button>
   </section>`;
 
-  const step = (n, done, title, body) => `<div class="nstep ${done ? 'done' : ''}"><span class="ms-n">${done ? ICON.check : n}</span><div><div class="ms-t">${title}</div>${body}</div></div>`;
+  const step = (n, done, title, body) => `<div class="nstep ${done ? 'done' : ''}"><span class="ms-n">${done ? ICON.tick : n}</span><div><div class="ms-t">${title}</div>${body}</div></div>`;
   return `<section class="panel night enter" aria-label="Tonight">
     <h3 class="card-h">TONIGHT</h3>
-    ${lo ? `<div class="lights"><span class="lbl">LIGHTS OUT BY</span><b>${esc(fmtTime(lo.bed))}</b><span class="lights-in ${left != null && left <= 30 ? 'hot' : ''}">${when}</span>
-      <p>So you get ${lo.hrs}h of sleep and wake up by ${esc(fmtTime(lo.wakeBy))}.</p></div>` : ''}
+    ${lo ? `<div class="lights"><span class="lbl">IN BED, LIGHTS OUT BY</span><b>${esc(fmtTime(lo.bed))}</b><span class="lights-in ${left != null && left <= 30 ? 'hot' : ''}">${when}</span>
+      <p>Why this time: ${esc(lo.why)}.</p>
+      ${lo.lastBed ? `<p class="last">Last night: in bed ${esc(fmtTime(lo.lastBed))}${lo.lastAsleep ? `, asleep ${esc(fmtTime(lo.lastAsleep))}` : ''}</p>` : ''}</div>
+    <div class="cant"><b>Can't fall asleep?</b> After about 20 minutes, get up. Dim light, no phone, something boring. Go back when you're sleepy. Still get up on time tomorrow; that's what makes the next night easier.</div>` : ''}
     <div class="nsteps">
-      ${step(1, checkinDone, 'Log today', `<button class="btn wide ${checkinDone ? '' : 'pri'}" data-act="go-checkin" data-slot="night">${checkinDone ? 'DONE ✓ · CHANGE' : 'LOG TODAY · 2 MIN'}</button>`)}
+      ${step(1, checkinDone, 'Log today', `<button class="btn wide ${checkinDone ? '' : 'pri'}" data-act="go-checkin" data-slot="night">${checkinDone ? 'DONE · CHANGE' : 'LOG TODAY · 2 MIN'}</button>`)}
       ${step(2, !!tmr, 'Pick why you\'ll get up tomorrow', tmr ? `<p class="night-why"><b>${esc(tmr)}</b> <button class="linkish" data-act="tmr-clear">change</button></p>` : reasonPicker('', 'tmr-set'))}
       ${step(3, false, 'Go to sleep', `<button class="big-btn" data-act="bed-now">I'M GOING TO SLEEP</button><p class="hint">Logs your bedtime. Your morning fills in from it.</p>`)}
     </div>
@@ -148,7 +156,7 @@ export function finishCheck(t) {
   const rt = routHabit();
   const items = rt?.items || [];
   const done = rec.v?.routine || [];
-  const full = rec.v.wake && rec.up && S.days[addDays(t, -1)]?.v?.bedtime && (!items.length || items.every((it) => done.includes(it.id)));
+  const full = rec.v.wake && rec.up && S.days[addDays(t, -1)]?.asleep && (!items.length || items.every((it) => done.includes(it.id)));
   if (full && !rec.mDone) { rec.mDone = new Date().toISOString(); saveDay(t); return true; }
   return false;
 }
@@ -199,14 +207,14 @@ export async function handle(a, el, ctx) {
       return true;
     }
     case 'm-bed': {
-      day(y).v.bedtime = el.dataset.v; saveDay(y); sfx.check(); burst(el);
+      const yr = day(y); yr.asleep = el.dataset.v; if (!yr.v.bedtime) yr.v.bedtime = el.dataset.v; saveDay(y); sfx.check(); burst(el);
       const full = finishCheck(t);
       after(null); if (full) celebrate('MORNING DONE', 'You got up. That\'s the win.');
       return true;
     }
     case 'm-clear': {
       const k = el.dataset.k;
-      if (k === 'bed') { delete day(y).v.bedtime; saveDay(y); } else if (k === 'up') { delete r().up; saveDay(t); } else { delete r().v.wake; saveDay(t); }
+      if (k === 'bed') { delete day(y).asleep; saveDay(y); } else if (k === 'up') { delete r().up; saveDay(t); } else { delete r().v.wake; saveDay(t); }
       r().mDone = null; saveDay(t);
       sfx.uncheck(); ctx.refresh(); return true;
     }
@@ -219,7 +227,8 @@ export function mountInputs(root, ctx) {
   root.querySelectorAll('[data-mt]').forEach((inp) => inp.addEventListener('change', () => {
     const v = inp.value; if (!v) return;
     const t = today(), k = inp.dataset.mt;
-    if (k === 'bed') { const y = addDays(t, -1); day(y).v.bedtime = v; saveDay(y); }
+    if (k === 'bed') { const y = addDays(t, -1); const yr = day(y); yr.asleep = v; if (!yr.v.bedtime) yr.v.bedtime = v; saveDay(y); }
+    else if (k === 'inbed') { const y = addDays(t, -1); day(y).v.bedtime = v; saveDay(y); }
     else if (k === 'up') { day(t).up = v; saveDay(t); }
     else { day(t).v.wake = v; saveDay(t); }
     sfx.check();

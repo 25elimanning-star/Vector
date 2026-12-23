@@ -2,7 +2,7 @@
 import { S, day, saveDay, saveMeta } from '../db.js';
 import { today, addDays, fmtDate, esc, nowHM, toMin, fromMin, fmtDur, fmtNum } from '../util.js';
 import * as L from '../logic.js';
-import { paceBar, ICON, burst, celebrate, $, $$ } from '../ui.js';
+import { paceBar, ICON, burst, celebrate, $, $$, hIcon } from '../ui.js';
 import { pickEdge } from '../content.js';
 import { sfx } from '../sound.js';
 
@@ -24,11 +24,11 @@ export function render(ctx, params = {}) {
 
   const html = `
   <div class="ci-head">
-    <div class="seg"><button class="${slot === 'morning' ? 'on' : ''}" data-act="slot" data-s="morning">☀ AM</button><button class="${slot === 'night' ? 'on' : ''}" data-act="slot" data-s="night">☾ PM</button></div>
+    <div class="seg"><button class="${slot === 'morning' ? 'on' : ''}" data-act="slot" data-s="morning">AM</button><button class="${slot === 'night' ? 'on' : ''}" data-act="slot" data-s="night">PM</button></div>
     <div class="ci-date"><button class="icon-btn" data-act="prev" aria-label="Previous day">${ICON.left}</button><span class="d">${date === t ? 'TODAY' : date === addDays(t, -1) ? 'LAST NIGHT' : fmtDate(date)}</span>
       <button class="icon-btn" data-act="next" aria-label="Next day" ${date >= t ? 'disabled style="opacity:.25"' : ''}>${ICON.right}</button></div>
   </div>
-  <div class="ci-prog"><div class="lbl"><span>${slot === 'morning' ? 'MORNING' : 'NIGHT'} · ${locked ? 'SAVED ✓' : 'TAP WHAT YOU DID'}</span><span id="ci-count"></span></div><div id="ci-bar"></div></div>
+  <div class="ci-prog"><div class="lbl"><span>${slot === 'morning' ? 'MORNING' : 'NIGHT'} · ${locked ? 'SAVED' : 'TAP WHAT YOU DID'}</span><span id="ci-count"></span></div><div id="ci-bar"></div></div>
   ${items.map((h, i) => card(h, date, i)).join('')}
   ${slot === 'night' ? extras(date, items.length) : ''}
   <div class="lockin"><button class="btn pri" data-act="lock">${ICON.check}${locked ? 'SAVE CHANGES' : 'DONE'}</button></div>
@@ -42,7 +42,7 @@ function card(h, date, i) {
   const v = L.getVal(h, date);
   const hit = h.target ? L.isHit(h, v, date) : L.hasVal(h, v);
   return `<section class="card enter ${hit ? 'hit' : ''} ${L.hasVal(h, v) ? 'has' : ''}" style="--i:${i}" data-card="${h.id}">
-    <div class="c-hd"><span class="ico">${esc(h.icon || '•')}</span><span class="nm">${esc(L.nameOf(h))}</span><span class="tg">${L.rampActive(h) && L.pathInfo(h).state === 'active' ? 'STEP ' : ''}${L.targetText(h, date)}</span></div>
+    <div class="c-hd"><span class="ico">${hIcon(h)}</span><span class="nm">${esc(L.nameOf(h))}</span><span class="tg">${L.rampActive(h) && L.pathInfo(h).state === 'active' ? 'STEP ' : ''}${L.targetText(h, date)}</span></div>
     <div class="c-body">${widget(h, v, date)}</div>
     ${h.tiny && h.type !== 'sleep' ? `<div class="tiny"><b>Bad day? Just:</b> ${esc(h.tiny)}</div>` : ''}
   </section>`;
@@ -111,9 +111,9 @@ function extras(date, n) {
     const e = rec?.edge || { level: S.settings.edgeLevel, roll: 0, done: false };
     const text = e.text || pickEdge(date, e.level, e.roll, S.settings.customEdges || []);
     out += `<section class="card enter ${e.done ? 'hit' : ''}" style="--i:${n}" data-card="__edge">
-      <div class="c-hd"><span class="ico">⚡</span><span class="nm">Bonus challenge</span><span class="tg">OPTIONAL</span></div>
+      <div class="c-hd"><span class="ico">${hIcon('bolt')}</span><span class="nm">Bonus challenge</span><span class="tg">OPTIONAL</span></div>
       <p style="margin:0 0 12px;color:var(--dim);font-size:14px">${esc(text)}</p>
-      <button class="toggle ${e.done ? 'on' : ''}" data-act="edge"><span class="bx">${TICK}</span>${e.done ? 'DONE ✓' : 'DID IT?'}</button></section>`;
+      <button class="toggle ${e.done ? 'on' : ''}" data-act="edge"><span class="bx">${TICK}</span>${e.done ? 'DONE' : 'DID IT?'}</button></section>`;
   }
   for (const c of L.activeChallenges()) {
     if (L.isReps(c)) {
@@ -121,12 +121,12 @@ function extras(date, n) {
       const pt = L.chPart(c, date);
       const sets = pt?.sets || c.sets;
       out += `<section class="card enter ${done >= tg ? 'hit' : ''}" style="--i:${n + 1}" data-card="__${c.id}">
-        <div class="c-hd"><span class="ico">⬆</span><span class="nm">${pt ? `${esc(pt.day)} · ${esc(pt.name)}` : esc(c.name)}</span><span class="tg">${fmtNum(done)} / ${fmtNum(tg)}</span></div>
+        <div class="c-hd"><span class="ico">${hIcon('lift')}</span><span class="nm">${pt ? `${esc(pt.day)} · ${esc(pt.name)}` : esc(c.name)}</span><span class="tg">${fmtNum(done)} / ${fmtNum(tg)}</span></div>
         <div class="counts">${sets.map((s) => `<button data-act="rep" data-c="${c.id}" data-n="${s}">+${s}</button>`).join('')}<button data-act="rep" data-c="${c.id}" data-n="-${sets[0]}">−${sets[0]}</button></div></section>`;
     } else if (!L.chPace(c).finished) {
       const d = L.chDone(c, date) === true;
       out += `<section class="card enter ${d ? 'hit' : ''}" style="--i:${n + 1}" data-card="__${c.id}">
-        <div class="c-hd"><span class="ico">◇</span><span class="nm">${esc(c.name)}</span><span class="tg">CHALLENGE</span></div>
+        <div class="c-hd"><span class="ico">${hIcon('flag')}</span><span class="nm">${esc(c.name)}</span><span class="tg">CHALLENGE</span></div>
         <button class="toggle ${d ? 'on' : ''}" data-act="chd" data-c="${c.id}"><span class="bx">${TICK}</span>${d ? 'DONE' : 'TAP WHEN DONE'}</button></section>`;
     }
   }

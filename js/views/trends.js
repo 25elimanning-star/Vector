@@ -3,7 +3,7 @@ import { S } from '../db.js';
 import { today, addDays, esc, fmtTime, fmtDur, toMin, avg } from '../util.js';
 import * as L from '../logic.js';
 import { lineChart, compoundChart, heatmap } from '../charts.js';
-import { count, sc } from '../ui.js';
+import { count, sc, hIcon } from '../ui.js';
 import { sfx } from '../sound.js';
 import { tallyCards } from '../totals.js';
 
@@ -17,7 +17,7 @@ function tallySection(I, si) {
   if (!cards.length) return `${head}<section class="panel enter" ${I()}><p class="hint" style="margin:0">${scope === 'season' && si.warm ? 'The season starts Jan 1. Switch to ALL TIME to see your warm-up totals.' : 'Log miles, screen time, wake-ups and reps, and your totals add up here: miles walked, hours taken back from your phone, height climbed in pull-ups.'}</p></section>`;
   return `${head}
   <div class="tally">${cards.map((c) => `<section class="panel tcard enter" ${I()}>
-    <div class="tc-top"><span class="tc-ico">${c.icon}</span><span class="lbl">${c.unit}</span></div>
+    <div class="tc-top"><span class="tc-ico">${hIcon(c.icon)}</span><span class="lbl">${c.unit}</span></div>
     <div class="tc-big">${count(c.big, c.dp)}</div>
     ${c.sub ? `<div class="tc-sub">${c.sub}</div>` : ''}
     ${c.eq ? `<div class="tc-eq">${c.eq}</div>` : ''}
@@ -74,7 +74,7 @@ export function render(ctx) {
   const charts = hs.map((h) => {
     const c = chartFor(h, range === 0 ? Math.max(7, L.seasonInfo().dayN) : range);
     return `<section class="panel enter tap" ${I()} data-act="habit" data-id="${h.id}">
-      <div class="tr-head"><span class="nm">${esc(h.icon || '')} ${esc(L.nameOf(h))}</span><span class="sm">AVG ${c.avg}<br>${c.n} DAYS LOGGED</span></div>${c.svg}</section>`;
+      <div class="tr-head"><span class="nm"><span class="ico-in">${hIcon(h)}</span>${esc(L.nameOf(h))}</span><span class="sm">AVG ${c.avg}<br>${c.n} DAYS LOGGED</span></div>${c.svg}</section>`;
   }).join('');
 
   const table = L.targeted().map((h) => {

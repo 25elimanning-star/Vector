@@ -2,7 +2,7 @@
 import { S, saveWeek } from '../db.js';
 import { today, addDays, esc, fmtShort, fmtNum, weekStart } from '../util.js';
 import * as L from '../logic.js';
-import { ICON, celebrate, sc } from '../ui.js';
+import { ICON, celebrate, sc, hIcon } from '../ui.js';
 import { sfx } from '../sound.js';
 
 export const QUESTIONS = [
@@ -22,11 +22,11 @@ export function render(ctx, params = {}) {
   const w = S.weeks[wk] || { week: wk, a: {} };
   let i = 0; const I = () => `style="--i:${i++}"`;
 
-  const rows = sum.rows.map((r) => `<tr><td>${esc(r.h.icon || '')} ${esc(L.nameOf(r.h))}</td><td class="n">${r.value ?? ''}</td><td class="n">${r.hits ?? ''}</td></tr>`).join('');
+  const rows = sum.rows.map((r) => `<tr><td><span class="ico-in">${hIcon(r.h)}</span>${esc(L.nameOf(r.h))}</td><td class="n">${r.value ?? ''}</td><td class="n">${r.hits ?? ''}</td></tr>`).join('');
   const past = Object.values(S.weeks).filter((x) => x.saved && x.week !== wk).sort((a, b) => (a.week < b.week ? 1 : -1));
 
   const html = `
-  <header class="top"><div class="brand">WEEKLY</div><span class="date-chip">${w.saved ? 'REVIEW SAVED ✓' : 'SUNDAYS · ~10 MIN'}</span></header>
+  <header class="top"><div class="brand">WEEKLY</div><span class="date-chip">${w.saved ? 'REVIEW SAVED' : 'SUNDAYS · ~10 MIN'}</span></header>
   <div class="wk-nav"><button class="icon-btn" data-act="prev">${ICON.left}</button><span class="d">${fmtShort(wk)} – ${fmtShort(addDays(wk, 6))}</span>
     <button class="icon-btn" data-act="next" ${wk >= cur ? 'disabled style="opacity:.25"' : ''}>${ICON.right}</button></div>
 

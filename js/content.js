@@ -84,7 +84,7 @@ export const PLAYBOOK = [
   { t: 'Habits take ~2 months, not 21 days',
     b: 'In a University College London study (Lally et al., 2010), it took a median of 66 days for a daily behavior to feel automatic, ranging from 18 to 254 days. So Focus mode gives each habit 14 days of full attention, but keeps tracking it after it graduates.' },
   { t: 'Missing once doesn\'t matter. Missing twice starts a new pattern.',
-    b: 'The same study found that missing a single day did not hurt long-term habit formation. Your chains survive one miss (shown cracked ◇) and break on the second miss in a row. Rule: never miss twice.' },
+    b: 'The same study found that missing a single day did not hurt long-term habit formation. Your chains survive one miss (shown with an asterisk) and break on the second miss in a row. Rule: never miss twice.' },
   { t: 'Use "When X, I will Y" plans',
     b: 'Plans in the form "When [cue], I will [habit]" are called implementation intentions. A review of 94 studies (Gollwitzer & Sheeran, 2006) found they had a medium-to-large effect on actually following through. Every habit has a "When…" line. Make it specific.' },
   { t: 'Start tiny, then grow',

@@ -902,3 +902,31 @@ h2.sec .sec-r { font-size: 11px; }
 html.dark .lights { background: var(--panel2); color: #fff; border: 2px solid var(--cy); }
 html.dark .lights .lbl { color: var(--cy); }
 html.dark .lights-in { background: rgba(255,255,255,.1); }
+
+/* ---------- drawn icons ---------- */
+.hi { width: 20px; height: 20px; display: block; }
+.hrow .ico, .hm-item .ico, .card .c-hd .ico, details.set > summary .s-ico { border-radius: 10px; }
+.hrow .ico { width: 40px; height: 40px; background: var(--bg2); border-color: transparent; color: var(--ice); }
+.hrow .ico .hi { width: 21px; height: 21px; }
+.card .c-hd .ico { width: 34px; height: 34px; background: var(--bg2); border-color: transparent; }
+.card .c-hd .ico .hi { width: 18px; height: 18px; }
+.card.hit .c-hd .ico { background: var(--cy); color: #fff; }
+details.set > summary .s-ico .hi, .hm-item .ico .hi, .tc-ico .hi { width: 17px; height: 17px; }
+.hhead .hico { border-radius: 18px; color: #fff; }
+.hhead .hico .hi { width: 32px; height: 32px; stroke-width: 1.6; }
+.tc-ico, .tally-tile .tc-ico { border-radius: 10px; }
+.tally-tile .tc-ico .hi { width: 20px; height: 20px; }
+.f-name { display: flex; align-items: center; gap: 10px; }
+.f-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--cy); color: #fff; }
+.ico-in { display: inline-flex; vertical-align: -4px; margin-right: 8px; color: var(--cy); }
+.ico-in .hi { width: 18px; height: 18px; }
+.ico-pick { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.ip { aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg2); color: var(--ice); cursor: pointer; transition: transform calc(.15s * var(--sp)); }
+.ip:active { transform: scale(.92); }
+.ip.on { background: var(--cy); border-color: var(--cy); color: #fff; }
+.ip .hi { width: 20px; height: 20px; }
+.sheet-head .x svg { width: 20px; height: 20px; }
+.lights p.last { margin-top: 4px; font-weight: 700; opacity: 1; }
+.cant { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--bg2); font-size: 14px; line-height: 1.45; color: var(--tx); }
+.cant b { color: var(--cy); }
+.m-sum { grid-template-columns: repeat(2, 1fr) !important; }

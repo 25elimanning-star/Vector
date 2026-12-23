@@ -121,7 +121,7 @@ export function sheet(html, { onMount, onClose, title = '' } = {}) {
   wrap.innerHTML = `<div class="sheet-bg" data-close></div>
     <div class="sheet" role="dialog" aria-modal="true">
       <div class="sheet-grab"></div>
-      <div class="sheet-head"><span class="lbl">${esc(title)}</span><button class="x" data-close aria-label="Close">✕</button></div>
+      <div class="sheet-head"><span class="lbl">${esc(title)}</span><button class="x" data-close aria-label="Close">${ICON.x || "×"}</button></div>
       <div class="sheet-body">${html}</div>
     </div>`;
   document.body.appendChild(wrap);
@@ -200,5 +200,65 @@ export const ICON = {
   target: I('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'),
   trash: I('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
   download: I('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/>'),
+  x: I('<path d="M6 6l12 12M18 6L6 18"/>'),
   upload: I('<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 20h16"/>'),
 };
+
+// ---------- habit icons: one drawn line set, no emoji ----------
+// A habit's `icon` holds one of these keys. Old symbols from earlier versions map over (SYM).
+const J = (d) => `<svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+export const HICON = {
+  sun: J('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'),
+  moon: J('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
+  bed: J('<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.5" r="1.8"/>'),
+  alarm: J('<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M4 4.5l3-2M20 4.5l-3-2"/>'),
+  list: J('<path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M3.5 6.5l1.5 1.5 2.5-3M3.5 12l1.5 1.5 2.5-3M4 17.5h2.5"/>'),
+  bolt: J('<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>'),
+  run: J('<circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="5.5" r="2"/><path d="M8 18.5h6.5a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6H16"/>'),
+  shoe: J('<path d="M3 16.5V9l4 1 2.5-3.5 2.5 1.5-1.5 2.5L21 14v2.5z"/><path d="M3 19.5h18"/>'),
+  lift: J('<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>'),
+  pan: J('<circle cx="10" cy="13.5" r="6.5"/><path d="M15 9l6-6"/>'),
+  phone: J('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
+  lock: J('<rect x="5" y="10.5" width="14" height="10.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'),
+  pulse: J('<path d="M2.5 12h4.5l2.5-6.5 4 13 2.5-6.5h5.5"/>'),
+  pen: J('<path d="M4 20l1.2-4.2L16 5l3 3L8.2 18.8z"/><path d="M14 7l3 3"/>'),
+  timer: J('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M10 2.5h4"/>'),
+  stretch: J('<path d="M3 16c3-7 6 7 9 0s6 7 9 0"/>'),
+  chat: J('<path d="M4 5h16v11H10l-6 4.5z"/>'),
+  spark: J('<path d="M12 3v5M12 16v5M3 12h5M16 12h5"/><path d="M12 9.5l1 1.5 1.5 1-1.5 1-1 1.5-1-1.5-1.5-1 1.5-1z"/>'),
+  build: J('<path d="M4 20v-5M10 20v-9M16 20V6M3 20h18"/>'),
+  flip: J('<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3.5v4h-4"/>'),
+  flag: J('<path d="M5 21.5V3.5M5 4h12l-2.5 4.5L17 13H5"/>'),
+  book: J('<path d="M12 6.5c-2-2-5-2-8-1.5v13c3-.5 6-.5 8 1.5 2-2 5-2 8-1.5v-13c-3-.5-6-.5-8 1.5zM12 6.5v13"/>'),
+  drop: J('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'),
+  heart: J('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10C19.5 15.4 12 20 12 20z"/>'),
+  target: J('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
+  money: J('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5v5M18 9.5v5"/>'),
+  up: J('<path d="M12 20V5M6 11l6-6 6 6"/>'),
+  down: J('<path d="M12 4v15M6 13l6 6 6-6"/>'),
+  star: J('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z"/>'),
+  dot: J('<circle cx="12" cy="12" r="3.5"/>'),
+  person: J('<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/>'),
+  warn: J('<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5v.5"/>'),
+  save: J('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/>'),
+  clock: J('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  x: J('<path d="M6 6l12 12M18 6L6 18"/>'),
+};
+const SYM = { '☀': 'sun', '☾': 'moon', '◎': 'list', '⚡': 'bolt', '➶': 'run', '⬡': 'run', '◈': 'pan', '▣': 'phone', '◆': 'lock', '◐': 'bed',
+  '◉': 'pulse', '✎': 'pen', '◷': 'timer', '∿': 'stretch', '✆': 'chat', '✦': 'spark', '▲': 'build', '↻': 'flip', '◇': 'flag', '⬆': 'up', '▼': 'down', '•': 'dot' };
+export const iconKey = (k) => (HICON[k] ? k : SYM[k] || 'dot');
+/** the SVG for a habit, milestone or any icon key */
+export const hIcon = (x) => HICON[iconKey(typeof x === 'string' ? x : x?.icon)];
+
+/** a grid of icons to pick from; the chosen key lives in a hidden input name="icon" */
+const PICKABLE = ['sun', 'moon', 'bed', 'alarm', 'list', 'run', 'shoe', 'lift', 'bolt', 'stretch', 'pan', 'drop', 'phone', 'lock', 'book', 'pen', 'chat', 'heart', 'person', 'build', 'money', 'spark', 'flip', 'flag', 'star', 'target', 'timer', 'pulse'];
+export function iconPicker(cur) {
+  const k = iconKey(cur);
+  return `<div class="ico-pick"><input type="hidden" name="icon" value="${k}">${PICKABLE.map((p) => `<button type="button" class="ip ${p === k ? 'on' : ''}" data-ico="${p}" aria-label="${p}">${HICON[p]}</button>`).join('')}</div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ico]'); if (!b) return;
+  const wrap = b.closest('.ico-pick'); if (!wrap) return;
+  wrap.querySelector('input').value = b.dataset.ico;
+  wrap.querySelectorAll('.ip').forEach((x) => x.classList.toggle('on', x === b));
+});

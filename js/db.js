@@ -63,6 +63,14 @@ const MIGRATIONS = {
     if (fk) { fk.name = 'Run a 5K without stopping'; if (fk.due < '2027-12-31') fk.due = '2027-12-31'; }
     return data;
   },
+  // v3 → v4: emoji/symbol icons become drawn icon names
+  3: (data) => {
+    const SYM = { '☀': 'sun', '☾': 'moon', '◎': 'list', '⚡': 'bolt', '➶': 'run', '⬡': 'run', '◈': 'pan', '▣': 'phone', '◆': 'lock', '◐': 'bed', '◉': 'pulse', '✎': 'pen', '◷': 'timer', '∿': 'stretch', '✆': 'chat', '✦': 'spark', '▲': 'build', '↻': 'flip', '◇': 'flag', '•': 'dot' };
+    const fix = (x, def) => { if (!/^[a-z]+$/.test(x.icon || '')) x.icon = SYM[x.icon] || def; };
+    (data.habits || []).forEach((h) => fix(h, 'dot'));
+    (data.milestones || []).forEach((m) => fix(m, 'flag'));
+    return data;
+  },
 };
 
 export function migrate(data) {

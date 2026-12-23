@@ -2,7 +2,7 @@
 import { S, saveMeta, eraseAll } from '../db.js';
 import { today, esc, uid, fmtShort, diffDays } from '../util.js';
 import * as L from '../logic.js';
-import { ICON, toast, $, impactTag } from '../ui.js';
+import { ICON, toast, $, impactTag, hIcon } from '../ui.js';
 import { PLAYBOOK } from '../content.js';
 import { SCHEMA } from '../defaults.js';
 import { sfx } from '../sound.js';
@@ -13,7 +13,7 @@ const STATUS_ORDER = ['focus', 'active', 'built', 'queued', 'paused'];
 export function render(ctx, params = {}) {
   if (params.open) openSec = params.open;
   const s = S.settings;
-  const sec = (key, icon, title, body) => `<details class="set enter" data-sec="${key}" ${openSec === key ? 'open' : ''}><summary><span class="s-ico">${icon}</span>${title}</summary><div class="set-b">${body}</div></details>`;
+  const sec = (key, icon, title, body) => `<details class="set enter" data-sec="${key}" ${openSec === key ? 'open' : ''}><summary><span class="s-ico">${hIcon(icon)}</span>${title}</summary><div class="set-b">${body}</div></details>`;
   const sw = (key, title, desc, on) => `<div class="sw"><div><div class="sw-t">${title}</div>${desc ? `<div class="sw-d">${desc}</div>` : ''}</div><button class="switch ${on ? 'on' : ''}" data-set="${key}"></button></div>`;
   const f = L.focusInfo();
 
@@ -29,9 +29,9 @@ export function render(ctx, params = {}) {
     <p class="hint">Why one at a time: habits take ~66 days to become automatic, and starting several at once is how people burn out. Focus lasts 14 days and graduates at 11/14 hits. START swaps a habit in now.</p>`;
 
   const habits = [...S.habits].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || (b.target ? 1 : 0) - (a.target ? 1 : 0) || L.byImpact(a, b)).map((h) => `
-    <div class="hm-item" data-act="edit-habit" data-id="${h.id}"><span class="ico">${esc(h.icon || '•')}</span><div><div class="t">${esc(L.nameOf(h))}</div><div class="d">${h.target ? `${impactTag(h)} · ` : ''}${h.slot.toUpperCase()} · ${L.targetText(h)}${h.ramp ? ` · PATH ${h.ramp.days}D` : ''}</div></div><span class="stag ${h.status}">${h.status.toUpperCase()}</span></div>`).join('');
+    <div class="hm-item" data-act="edit-habit" data-id="${h.id}"><span class="ico">${hIcon(h)}</span><div><div class="t">${esc(L.nameOf(h))}</div><div class="d">${h.target ? `${impactTag(h)} · ` : ''}${h.slot.toUpperCase()} · ${L.targetText(h)}${h.ramp ? ` · PATH ${h.ramp.days}D` : ''}</div></div><span class="stag ${h.status}">${h.status.toUpperCase()}</span></div>`).join('');
 
-  const ms = S.milestones.map((m) => `<div class="hm-item" data-act="edit-ms" data-id="${m.id}"><span class="ico">${esc(m.icon || '◇')}</span><div><div class="t">${esc(L.nameOf(m))}</div><div class="d">${m.kind.toUpperCase()} · DUE ${fmtShort(m.due)}</div></div><span class="stag">${L.msPace(m).label}</span></div>`).join('');
+  const ms = S.milestones.map((m) => `<div class="hm-item" data-act="edit-ms" data-id="${m.id}"><span class="ico">${hIcon(m.icon || 'flag')}</span><div><div class="t">${esc(L.nameOf(m))}</div><div class="d">${m.kind.toUpperCase()} · DUE ${fmtShort(m.due)}</div></div><span class="stag">${L.msPace(m).label}</span></div>`).join('');
 
   const chal = S.challenges.map((c) => `
     <div class="sw" style="align-items:flex-start"><div style="flex:1"><div class="sw-t">${esc(c.name)}</div><div class="sw-d">${esc(c.about || '')}</div>
@@ -52,40 +52,42 @@ export function render(ctx, params = {}) {
   const lb = s.lastBackup;
   const html = `
   <header class="top"><div class="brand">SYSTEM</div><span class="date-chip">DATA v${SCHEMA}</span></header>
-  ${sec('identity', '▸', 'IDENTITY', identity)}
-  ${sec('focus', '◎', 'FOCUS + QUEUE', focusB)}
-  ${sec('habits', '☰', 'HABITS', `${habits}<button class="btn wide mt" data-act="new-habit">${ICON.plus}NEW HABIT</button>`)}
-  ${sec('milestones', '◇', 'MILESTONES', `${ms}<button class="btn wide mt" data-act="new-ms">${ICON.plus}NEW MILESTONE</button>`)}
-  ${sec('challenges', '⬆', 'CHALLENGES', `${chal}<p class="hint">Ramp challenges grow with the day of the season. Extra reps bank toward your pace, so a big day covers a rest day. If it starts to hurt, scale down. Consistency beats volume.</p>`)}
-  ${sec('edge', '⚡', 'DAILY EDGE', `
+  ${sec('identity', 'person', 'IDENTITY', identity)}
+  ${sec('focus', 'target', 'FOCUS + QUEUE', focusB)}
+  ${sec('habits', 'list', 'HABITS', `${habits}<button class="btn wide mt" data-act="new-habit">${ICON.plus}NEW HABIT</button>`)}
+  ${sec('milestones', 'flag', 'MILESTONES', `${ms}<button class="btn wide mt" data-act="new-ms">${ICON.plus}NEW MILESTONE</button>`)}
+  ${sec('challenges', 'lift', 'CHALLENGES', `${chal}<p class="hint">Ramp challenges grow with the day of the season. Extra reps bank toward your pace, so a big day covers a rest day. If it starts to hurt, scale down. Consistency beats volume.</p>`)}
+  ${sec('edge', 'bolt', 'DAILY EDGE', `
     ${sw('edgeOn', 'Show a daily EDGE challenge', 'A small push outside your normal day. +0.25% when done.', s.edgeOn)}
     <div class="sw"><div class="sw-t">Default level</div><div class="seg"><button class="${s.edgeLevel === 'slight' ? 'on' : ''}" data-act="edge-lvl" data-l="slight">SLIGHT</button><button class="${s.edgeLevel === 'bold' ? 'on' : ''}" data-act="edge-lvl" data-l="bold">BOLD</button></div></div>
     <div class="sub-l" style="margin-top:14px">YOUR OWN EDGES (MIXED INTO THE DAILY PICK)</div>
     <div class="ed-list">${edges}</div>
     <div class="ed-item mt" style="grid-template-columns:1fr auto auto"><input class="in" id="edge-new" placeholder="e.g. Ask someone to go climbing"><select class="in" id="edge-lv" style="width:96px"><option value="slight">Slight</option><option value="bold">Bold</option></select><button class="mini-btn" data-act="edge-add">${ICON.plus}</button></div>`)}
-  ${sec('baseline', '⌖', 'STARTING POINT', `
+  ${sec('baseline', 'target', 'STARTING POINT', `
     <p class="hint" style="margin-top:0">Where you were before VECTOR. Paths start here, and THE TALLY counts time saved against it. Be honest; it makes the wins real.</p>
     <div class="g3"><div class="fg"><label>Got up at</label><input class="in" type="time" data-base="wake" value="${esc(s.baseline?.wake || '')}"></div>
     <div class="fg"><label>Fell asleep</label><input class="in" type="time" data-base="bed" value="${esc(s.baseline?.bed || '')}"></div>
-    <div class="fg"><label>Screen h/day</label><input class="in" type="number" step="0.5" inputmode="decimal" data-base="screen" value="${s.baseline?.screen ? s.baseline.screen / 60 : ''}"></div></div>`)}
-  ${sec('season', '◷', 'SEASON', `
+    <div class="fg"><label>Screen h/day</label><input class="in" type="number" step="0.5" inputmode="decimal" data-base="screen" value="${s.baseline?.screen ? s.baseline.screen / 60 : ''}"></div></div>
+    <div class="fg mt"><label>Bedtime goal (in bed by)</label><input class="in" type="time" id="bed-goal" value="${esc(s.bedGoal || '23:00')}"></div>
+    <p class="hint">Each night's in-bed time steps toward this. It's always the strictest of: your sleep math, your 14-day bedtime path, and 15 minutes earlier than last night.</p>`)}
+  ${sec('season', 'clock', 'SEASON', `
     <div class="fg"><label>Season start (Day 1)</label><input class="in" type="date" id="season-start" value="${s.seasonStart}"></div>
     <p class="hint">Before this date the app runs in warm-up mode. All pace math, the 1% meter and day-count challenges restart at Day 1 on this date. Nothing is deleted. Next year, set this to the new Jan 1 for a fresh season.</p>
     <div class="fg mt"><label>Check-in switches to night at</label><select class="in" id="morning-ends">${[11, 12, 13, 14, 15, 16, 17, 18].map((h) => `<option value="${h}" ${s.morningEnds === h ? 'selected' : ''}>${h > 12 ? h - 12 : h}:00 ${h >= 12 ? 'PM' : 'AM'}</option>`).join('')}</select></div>`)}
-  ${sec('display', '◐', 'DISPLAY + SOUND', `
+  ${sec('display', 'sun', 'DISPLAY + SOUND', `
     ${sw('sound', 'Sound effects', 'Soft clicks and chimes', s.sound)}
     <div class="fg"><label>Colors</label><select class="in" id="theme">${[['auto', 'Auto: white by day, black after 9 PM'], ['light', 'Always white'], ['dark', 'Always black']].map(([v, l]) => `<option value="${v}" ${(s.theme || 'auto') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     ${sw('big', 'Bigger text', 'Makes everything easier to read', !!s.bigText)}
     ${sw('calm', 'Calm motion', 'Turns animations way down', s.motion === 'calm')}
     ${sw('hidePrivate', 'Hide private names', 'Private habits show their nickname. The eye button on Home reveals them for a moment.', s.hidePrivate)}
     <div class="fg mt"><label>App name</label><input class="in" id="app-name" value="${esc(s.appName)}" maxlength="14"></div>`)}
-  ${sec('backup', '⇩', 'BACKUP + RESTORE', `
+  ${sec('backup', 'save', 'BACKUP + RESTORE', `
     <p class="hint" style="margin-top:0">Your data lives only on this phone. Save a backup file every week (you'll get a reminder). Keep it in iCloud Drive or Files.</p>
     <div class="sw"><div><div class="sw-t">Last backup</div><div class="sw-d">${lb ? `${fmtShort(lb)} · ${diffDays(lb, today())} days ago` : 'Never'}</div></div></div>
     <div class="g2 mt"><button class="btn pri" data-act="export">${ICON.download}SAVE</button><button class="btn" data-act="import">${ICON.upload}RESTORE</button></div>
     <input type="file" id="import-file" accept="application/json,.json" hidden>`)}
-  ${sec('science', '✦', 'THE SCIENCE', `<div class="playbook">${PLAYBOOK.map((p) => `<h4>${esc(p.t)}</h4><p>${esc(p.b)}</p>`).join('')}</div>`)}
-  ${sec('danger', '⚠', 'RESET', `<p class="hint" style="margin-top:0">Erases every habit, day and review on this phone and starts fresh. Save a backup first.</p><button class="btn danger wide mt" data-act="erase">${ICON.trash}ERASE EVERYTHING</button>`)}
+  ${sec('science', 'book', 'THE SCIENCE', `<div class="playbook">${PLAYBOOK.map((p) => `<h4>${esc(p.t)}</h4><p>${esc(p.b)}</p>`).join('')}</div>`)}
+  ${sec('danger', 'warn', 'RESET', `<p class="hint" style="margin-top:0">Erases every habit, day and review on this phone and starts fresh. Save a backup first.</p><button class="btn danger wide mt" data-act="erase">${ICON.trash}ERASE EVERYTHING</button>`)}
   <p class="hint center mt">Data format v${SCHEMA} · stored on this device · works offline</p>`;
 
   return { html, mount: (root) => mount(root, ctx) };
@@ -128,6 +130,7 @@ function mount(root, ctx) {
       s.seasonStart = el.value; if (s.warmupStart > el.value) s.warmupStart = el.value;
       await save('settings'); toast('Season updated'); ctx.refresh();
     }
+    if (el.id === 'bed-goal' && el.value) { s.bedGoal = el.value; await save('settings'); toast('Saved'); return; }
     if (el.id === 'theme') { s.theme = el.value; await save('settings'); const { applyTheme } = await import('../app.js'); applyTheme(); return; }
     if (el.id === 'morning-ends') { s.morningEnds = Number(el.value); await save('settings'); toast('Saved'); }
     if (el.id === 'app-name') { s.appName = el.value.trim() || 'VECTOR'; await save('settings'); toast('Renamed'); }

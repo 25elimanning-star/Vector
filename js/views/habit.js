@@ -3,7 +3,7 @@
 import { S, saveMeta } from '../db.js';
 import { today, addDays, esc, fmtShort, fmtTime, fmtDur, toMin, fromMin, dow } from '../util.js';
 import * as L from '../logic.js';
-import { paceBar, cells, ICON, sc, toast, impactTag } from '../ui.js';
+import { paceBar, cells, ICON, sc, toast, impactTag, hIcon } from '../ui.js';
 import { lineChart, barChart } from '../charts.js';
 import { chartFor, CHARTABLE } from './trends.js';
 import { sfx } from '../sound.js';
@@ -116,7 +116,7 @@ export function render(ctx, params = {}) {
   const html = `
   <header class="top"><button class="icon-btn back" data-act="back" aria-label="Back">${ICON.left}</button><span class="date-chip">${esc(L.targetText(h, t))}</span></header>
   <section class="hhead enter" style="--i:0">
-    <div class="hico">${esc(h.icon || '•')}</div>
+    <div class="hico">${hIcon(h)}</div>
     <h1>${esc(L.nameOf(h))}</h1>
     <div class="flex" style="flex-wrap:wrap;justify-content:center">${h.target ? impactTag(h) : ''}<span class="stag ${h.status}">${h.status.toUpperCase()}</span>${ch.count ? `<span class="streak ${ch.cracked ? 'cr' : ''}">${ICON.flame}${ch.count}</span>` : ''}</div>
     ${h.why ? `<p class="why center">${esc(h.why)}</p>` : ''}
@@ -128,7 +128,7 @@ export function render(ctx, params = {}) {
     <div class="stats">
       <div class="stat"><div class="lbl">7 DAYS</div><div class="v">${p.r7 ? `${p.r7.hits}/${p.r7.cnt}` : '--'}</div></div>
       <div class="stat"><div class="lbl">30 DAYS</div><div class="v">${p.r30 ? `${Math.round(p.r30.rate * 100)}%` : '--'}</div></div>
-      <div class="stat"><div class="lbl">CHAIN</div><div class="v">${ch.count}${ch.cracked ? '◇' : ''}</div></div>
+      <div class="stat"><div class="lbl">CHAIN</div><div class="v">${ch.count}${ch.cracked ? '*' : ''}</div></div>
     </div>
     ${p.r7 && p.r7.cnt >= 7 ? `<p class="hint">${needText(h, p)}</p>` : ''}
   </section>` : ''}

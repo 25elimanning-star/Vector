@@ -44,7 +44,8 @@ export function sleepHours(h, date) {
   const man = S.days[date]?.v?.[h.id];
   if (typeof man === 'number') return man;
   const w = toMin(S.days[date]?.v?.[h.wakeId || 'wake']);
-  const b = toMin(S.days[addDays(date, -1)]?.v?.[h.bedId || 'bedtime']);
+  const prev = S.days[addDays(date, -1)];
+  const b = toMin(prev?.asleep || prev?.v?.[h.bedId || 'bedtime']); // when you fell asleep beats when you got in bed
   if (w == null || b == null) return null;
   const bm = b < 720 ? b + 1440 : b; // after-midnight bedtimes
   const hrs = (w + 1440 - bm) / 60;

@@ -137,7 +137,7 @@ async function exportData() {
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     }
     await markBackedUp();
-    sfx.check(); toast('Backup saved ✓');
+    sfx.check(); toast('Backup saved');
     ctx.refresh();
   } catch (e) {
     if (e.name !== 'AbortError') toast(`Backup failed: ${e.message}`, 4000);
@@ -150,7 +150,7 @@ async function importData(file) {
   try {
     await importJSON(text);
     applySettings();
-    sfx.complete(); toast('Backup restored ✓');
+    sfx.complete(); toast('Backup restored');
     ctx.go('home');
   } catch (e) { toast(e.message, 4500); }
 }

@@ -90,29 +90,29 @@ export function tallyCards(scope = 'all') {
   const o = tally(scope);
   const cards = [];
   const mi = o.miles;
-  if (o.mileDays) cards.push({ k: 'walk', icon: '➶', big: mi >= 10 ? Math.round(mi) : Number(mi.toFixed(1)), dp: mi >= 10 ? 0 : 1, unit: 'MILES WALKED + RAN',
+  if (o.mileDays) cards.push({ k: 'walk', icon: 'run', big: mi >= 10 ? Math.round(mi) : Number(mi.toFixed(1)), dp: mi >= 10 ? 0 : 1, unit: 'MILES WALKED + RAN',
     sub: `across ${o.mileDays} day${o.mileDays === 1 ? '' : 's'}`, eq: equiv(mi, DIST), next: nextGoal(mi, DIST, (x) => `${x >= 10 ? Math.round(x) : x.toFixed(1)} mi`) });
   if (o.screenDays) {
     const h = o.screenSaved / 60;
-    cards.push({ k: 'screen', icon: '▣', big: Number(h.toFixed(1)), dp: 1, unit: 'HOURS TAKEN BACK FROM YOUR PHONE',
+    cards.push({ k: 'screen', icon: 'phone', big: Number(h.toFixed(1)), dp: 1, unit: 'HOURS TAKEN BACK FROM YOUR PHONE',
       sub: `vs your old ${Math.round((S.settings.baseline?.screen || 0) / 60)}h a day`, eq: equiv(h, TIME), next: nextGoal(h, TIME, (x) => `${x.toFixed(1)}h`) });
   }
   if (o.wakeDays) {
     const h = o.earlier / 60;
-    cards.push({ k: 'morning', icon: '☀', big: Number(h.toFixed(1)), dp: 1, unit: 'EXTRA HOURS OF MORNING',
+    cards.push({ k: 'morning', icon: 'sun', big: Number(h.toFixed(1)), dp: 1, unit: 'EXTRA HOURS OF MORNING',
       sub: `vs getting up at ${S.settings.baseline?.wake ? fmtHM(S.settings.baseline.wake) : '--'}`, eq: equiv(h, TIME), next: nextGoal(h, TIME, (x) => `${x.toFixed(1)}h`) });
   }
   Object.values(o.reps).forEach((r) => {
     const isPull = /pull|chin/i.test(r.name);
     const m = r.total * ASSUME.pullupRiseM;
-    cards.push({ k: 'reps-' + r.name, icon: r.day === 'LEGS' ? '▼' : r.day === 'PULL' ? '▲' : '◆', big: r.total, dp: 0, unit: `${r.name.toUpperCase()} DONE`,
+    cards.push({ k: 'reps-' + r.name, icon: r.day === 'LEGS' ? 'down' : r.day === 'PULL' ? 'up' : 'lift', big: r.total, dp: 0, unit: `${r.name.toUpperCase()} DONE`,
       sub: `best day ${r.best} ${r.unit}`,
       eq: isPull ? `You've lifted yourself ${Math.round(m)} m ${equiv(m, HEIGHT)}` : r.total >= 100 ? `≈ ${Math.floor(r.total / 20)} sets of 20` : null,
       next: isPull ? nextGoal(m, HEIGHT, (x) => `${Math.ceil(x / ASSUME.pullupRiseM)} pull-ups`) : null });
   });
-  if (o.activeMin) cards.push({ k: 'active', icon: '⚡', big: Number((o.activeMin / 60).toFixed(1)), dp: 1, unit: 'HOURS ACTIVE', sub: `${o.activeMin} minutes`, eq: equiv(o.activeMin / 60, TIME) });
-  if (o.meals) cards.push({ k: 'cook', icon: '◈', big: o.meals, dp: 0, unit: 'MEALS COOKED', sub: `≈ $${fmtNum(o.meals * ASSUME.mealSaved)} kept vs takeout`, eq: null });
-  if (o.sleep8) cards.push({ k: 'sleep', icon: '☾', big: o.sleep8, dp: 0, unit: 'NIGHTS OF 8H+ SLEEP', sub: null, eq: null });
+  if (o.activeMin) cards.push({ k: 'active', icon: 'bolt', big: Number((o.activeMin / 60).toFixed(1)), dp: 1, unit: 'HOURS ACTIVE', sub: `${o.activeMin} minutes`, eq: equiv(o.activeMin / 60, TIME) });
+  if (o.meals) cards.push({ k: 'cook', icon: 'pan', big: o.meals, dp: 0, unit: 'MEALS COOKED', sub: `≈ $${fmtNum(o.meals * ASSUME.mealSaved)} kept vs takeout`, eq: null });
+  if (o.sleep8) cards.push({ k: 'sleep', icon: 'moon', big: o.sleep8, dp: 0, unit: 'NIGHTS OF 8H+ SLEEP', sub: null, eq: null });
   return { o, cards };
 }
 

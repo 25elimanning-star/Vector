@@ -2,7 +2,7 @@
 import { S, saveMeta } from '../db.js';
 import { today, addDays, esc, uid, fmtShort, fmtNum, diffDays } from '../util.js';
 import * as L from '../logic.js';
-import { sheet, paceBar, ICON, sc, toast, burst, celebrate, $, $$ } from '../ui.js';
+import { sheet, paceBar, ICON, sc, toast, burst, celebrate, $, $$, hIcon, iconPicker } from '../ui.js';
 import { sfx } from '../sound.js';
 
 const TYPES = [
@@ -24,7 +24,7 @@ const goalsFor = (type) => GOALS[type] || GOALS.num;
 export function editHabit(ctx, id) {
   const isNew = !id;
   const src = isNew
-    ? { id: uid(), name: '', icon: '•', private: false, nick: '', slot: 'night', type: 'check', status: 'queued', target: { perWeek: 5 }, cue: '', tiny: '', created: today(), since: null }
+    ? { id: uid(), name: '', icon: 'dot', private: false, nick: '', slot: 'night', type: 'check', status: 'queued', target: { perWeek: 5 }, cue: '', tiny: '', created: today(), since: null }
     : structuredClone(S.habits.find((x) => x.id === id));
   let h = src;
 
@@ -38,8 +38,8 @@ export function editHabit(ctx, id) {
     return `
     <h3>${isNew ? 'New habit' : 'Edit habit'}</h3>
     <div class="fg"><label>Name</label><input class="in" name="name" value="${esc(h.name)}" placeholder="e.g. Read 10 pages"></div>
+    <div class="fg"><label>Icon</label>${iconPicker(h.icon)}</div>
     <div class="g2">
-      <div class="fg"><label>Icon (1 symbol or emoji)</label><input class="in" name="icon" maxlength="3" value="${esc(h.icon)}"></div>
       <div class="fg"><label>Check-in</label><select class="in" name="slot"><option value="morning" ${h.slot === 'morning' ? 'selected' : ''}>Morning</option><option value="night" ${h.slot === 'night' ? 'selected' : ''}>Night</option></select></div>
     </div>
     <div class="sw"><div><div class="sw-t">Private</div><div class="sw-d">Shows a nickname instead of the real name</div></div><button class="switch ${h.private ? 'on' : ''}" data-sw="private"></button></div>
@@ -164,7 +164,7 @@ export function openMilestone(ctx, id) {
       <div class="ed-item" style="grid-template-columns:1fr auto"><input class="in" type="number" step="any" inputmode="decimal" id="logval" placeholder="Current ${esc(m.unit || 'value')}"><button class="btn sm" data-act="log">${ICON.plus}LOG</button></div>
       ${(m.log || []).slice().reverse().slice(0, 12).map((l) => `<div class="between" style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="mono lbl">${fmtShort(l.date)}</span><span class="mono">${fmtNum(l.value, 2)} ${esc(m.unit || '')}</span></div>`).join('')}`;
     return `
-      <h3>${esc(m.icon || '')} ${esc(L.nameOf(m))}</h3>
+      <h3><span class="ico-in">${hIcon(m.icon || 'flag')}</span>${esc(L.nameOf(m))}</h3>
       <div class="panel mt">
         <div class="between"><span class="lbl">${Math.round(p.pct * 100)}% DONE · ${Math.round(p.elapsed * 100)}% OF TIME USED</span><span class="st-tag ${sc(p.status)}-t">${p.label}</span></div>
         <div class="mt">${paceBar(p.pct, { marker: p.status === 'done' ? null : p.elapsed, status: p.status })}</div>
@@ -213,14 +213,14 @@ export function editMilestone(ctx, id) {
   const isNew = !id;
   const t = today();
   let m = isNew
-    ? { id: uid(), name: '', icon: '◇', private: false, nick: '', kind: 'checklist', start: t, due: addDays(t, 90), steps: [], startVal: 0, goal: 100, unit: '', log: [], created: t }
+    ? { id: uid(), name: '', icon: 'flag', private: false, nick: '', kind: 'checklist', start: t, due: addDays(t, 90), steps: [], startVal: 0, goal: 100, unit: '', log: [], created: t }
     : structuredClone(S.milestones.find((x) => x.id === id));
 
   const stepRow = (s) => `<div class="ed-item ${s.done ? 'done' : ''}" data-step="${s.id}" data-done="${s.done || ''}"><input class="in" value="${esc(s.text)}"><button class="mini-btn" data-act="s-up">${ICON.up}</button><button class="mini-btn" data-act="s-down">${ICON.down}</button><button class="mini-btn" data-act="s-del">${ICON.trash}</button></div>`;
   const form = () => `
     <h3>${isNew ? 'New milestone' : 'Edit milestone'}</h3>
     <div class="fg"><label>Name</label><input class="in" name="name" value="${esc(m.name)}" placeholder="e.g. Run a 5K"></div>
-    <div class="g2"><div class="fg"><label>Icon</label><input class="in" name="icon" maxlength="3" value="${esc(m.icon)}"></div>
+    <div class="g2"><div class="fg" style="grid-column:1/-1"><label>Icon</label>${iconPicker(m.icon || 'flag')}</div>
       <div class="fg"><label>Type</label><select class="in" name="kind" data-rerender><option value="checklist" ${m.kind === 'checklist' ? 'selected' : ''}>Checklist of steps</option><option value="number" ${m.kind === 'number' ? 'selected' : ''}>Number to reach</option></select></div></div>
     <div class="sw"><div><div class="sw-t">Private</div><div class="sw-d">Show a nickname instead</div></div><button class="switch ${m.private ? 'on' : ''}" data-sw="private"></button></div>
     ${m.private ? `<div class="fg mt"><label>Nickname</label><input class="in" name="nick" value="${esc(m.nick || '')}"></div>` : ''}
