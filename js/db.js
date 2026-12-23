@@ -71,6 +71,14 @@ const MIGRATIONS = {
     (data.milestones || []).forEach((m) => fix(m, 'flag'));
     return data;
   },
+  // v4 → v5: no writing for now. The note is paused (old notes are kept) and "write my top 3" becomes a look
+  4: (data) => {
+    const note = (data.habits || []).find((h) => h.id === 'note');
+    if (note && note.status === 'active') note.status = 'paused';
+    const r5 = (data.habits || []).find((h) => h.id === 'routine')?.items?.find((i) => i.id === 'r5');
+    if (r5 && r5.text === 'Write my top 3 for today') r5.text = 'Look over today\'s list';
+    return data;
+  },
 };
 
 export function migrate(data) {

@@ -4,7 +4,7 @@
 // ============================================================
 import { today, parse, ymd } from './util.js';
 
-export const SCHEMA = 4; // data format version (see db.js migrations)
+export const SCHEMA = 5; // data format version (see db.js migrations)
 
 // How much each starting habit moves the needle (5 = keystone … 1 = minor), and why.
 // Change these per habit in the app: SYSTEM → Habits → Impact.
@@ -110,7 +110,7 @@ export function makeDefaults() {
         { id: 'r2', text: 'Big glass of water' },
         { id: 'r3', text: 'Brush teeth + wash face' },
         { id: 'r4', text: '5 min of daylight outside' },
-        { id: 'r5', text: 'Write my top 3 for today' },
+        { id: 'r5', text: 'Look over today\'s list' },
       ],
       target: { perWeek: 6 }, cue: 'After my feet hit the floor, I make my bed first.', tiny: 'Make bed + water.' }),
     H({ id: 'physical', name: 'Do something physical', icon: 'bolt', slot: 'night', type: 'activity', status: 'active',
@@ -126,7 +126,7 @@ export function makeDefaults() {
     H({ id: 'bedtime', name: 'Bedtime', icon: 'bed', slot: 'night', type: 'time', status: 'active', target: null }),
     H({ id: 'energy', name: 'Energy / mood', icon: 'pulse', slot: 'night', type: 'slider', min: 1, max: 10, step: 1,
       minLabel: 'Drained', maxLabel: 'Unstoppable', status: 'active', target: null }),
-    H({ id: 'note', name: 'One-line note', icon: 'pen', slot: 'night', type: 'text', status: 'active', target: null }),
+    H({ id: 'note', name: 'One-line note', icon: 'pen', slot: 'night', type: 'text', status: 'paused', target: null }), // off for now: no writing
 
     // Queue: these become active one at a time through Focus mode
     H({ id: 'tvtimer', name: 'TV sleep timer set before bed', icon: 'timer', slot: 'night', type: 'check', status: 'queued',

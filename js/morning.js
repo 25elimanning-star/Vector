@@ -35,7 +35,7 @@ function avgLag(t) {
 
 const reasonPicker = (cur, act) => `
   <div class="why-chips">${reasons().map((r) => `<button class="chip-btn ${cur === r ? 'on' : ''}" data-act="${act}" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div>
-  <div class="why-own"><input class="field" data-why="${act}" maxlength="80" placeholder="Or write your own…" value="${cur && !reasons().includes(cur) ? esc(cur) : ''}" aria-label="Your own reason"><button class="btn sm" data-act="${act}-own">SAVE</button></div>`;
+`;
 
 const step = (n, state, title, body, value = '') => `
   <div class="mstep ${state}">
