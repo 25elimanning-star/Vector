@@ -7,6 +7,8 @@ import { pickEdge } from '../content.js';
 import { sfx } from '../sound.js';
 
 let st = { date: null, slot: null };
+// tap-to-fill amounts, so most logs never need the keyboard
+const QUICK = { mi: [0.5, 1, 1.5, 2, 3, 5], pages: [5, 10, 20, 30], min: [10, 20, 30, 60] };
 
 export function render(ctx, params = {}) {
   const t = today();
@@ -64,7 +66,7 @@ function widget(h, v, date) {
         <button class="btn sm mt" data-act="cl-all">ALL DONE</button>`;
     }
     case 'number':
-      return `<div class="unit-row"><input class="field" type="number" inputmode="numeric" pattern="[0-9]*" data-in="num" placeholder="0" value="${v ?? ''}"><span class="u">${esc((h.unit || '').toUpperCase())}</span></div>`;
+      return `${QUICK[h.unit] ? `<div class="qn">${QUICK[h.unit].map((q) => `<button class="${Number(v) === q ? 'on' : ''}" data-qn="${q}">${q}</button>`).join('')}</div>` : ''}<div class="unit-row"><input class="field" type="number" inputmode="decimal" step="any" data-in="num" placeholder="${QUICK[h.unit] ? 'or type it' : '0'}" value="${v ?? ''}"><span class="u">${esc((h.unit || '').toUpperCase())}</span></div>`;
     case 'count': {
       const min = h.min ?? 0, max = h.max ?? 3;
       return `<div class="counts">${Array.from({ length: max - min + 1 }, (_, k) => min + k).map((n) => `<button class="${v === n ? 'on' : ''}" data-act="cnt" data-n="${n}">${n}</button>`).join('')}</div>`;
@@ -79,7 +81,7 @@ function widget(h, v, date) {
     }
     case 'duration': {
       const hh = v != null ? Math.floor(v / 60) : '', mm = v != null ? v % 60 : '';
-      return `<div class="dur-row"><input class="field" type="number" inputmode="numeric" pattern="[0-9]*" data-in="dur-h" placeholder="0" value="${hh}"><span class="lbl">H</span>
+      return `<div class="qn">${[2, 3, 4, 5, 6, 8].map((q) => `<button class="${v === q * 60 ? 'on' : ''}" data-qd="${q}">${q}h</button>`).join('')}</div><div class="dur-row"><input class="field" type="number" inputmode="numeric" pattern="[0-9]*" data-in="dur-h" placeholder="0" value="${hh}"><span class="lbl">H</span>
         <input class="field" type="number" inputmode="numeric" pattern="[0-9]*" data-in="dur-m" placeholder="0" value="${mm}"><span class="lbl">M</span></div>
         <p class="hint">From Settings → Screen Time on your iPhone.</p>`;
     }
@@ -251,6 +253,14 @@ function mount(root, ctx) {
     }
   });
 
+  root.addEventListener('click', (e) => {
+    const q = e.target.closest('[data-qn], [data-qd]'); if (!q) return;
+    const card = q.closest('[data-card]');
+    if (q.dataset.qn) { const inp = card.querySelector('[data-in="num"]'); inp.value = q.dataset.qn; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); }
+    else { const hI = card.querySelector('[data-in="dur-h"]'), mI = card.querySelector('[data-in="dur-m"]'); hI.value = q.dataset.qd; mI.value = 0; hI.dispatchEvent(new Event('input', { bubbles: true })); hI.dispatchEvent(new Event('change', { bubbles: true })); }
+    q.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === q));
+    burst(q);
+  });
   root.addEventListener('input', (e) => {
     const el = e.target.closest('[data-in]');
     if (!el) return;

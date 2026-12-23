@@ -145,7 +145,7 @@ export function render(ctx) {
       <span class="nm">${esc(L.nameOf(h))}${h.status === 'focus' ? '<span class="fx">FOCUS</span>' : ''}</span>
       <span class="meta">${ch.count ? `<span class="streak ${ch.cracked ? 'cr' : ''}">${ICON.flame}${ch.count}</span>` : ''}<span class="${sc(p.status)}-t">${p.label}</span></span>
       <div class="sub-line"><span class="rank">#${k + 1}</span>${impactTag(h)}<span class="pct">${(() => { const pi = L.pathInfo(h); return pi.state === 'active' ? `<span class="step-chip ${sc(pi.status)}-t">today: ${esc(L.stepText(h, pi.today))}</span>` : ''; })()}${p.r7 ? `${p.r7.hits} of last ${p.r7.cnt} days` : 'not logged yet'}</span></div>
-      <div class="bar-line">${TD.habitSpark(h)}<span class="spark-l">14 DAYS</span></div>
+      <div class="bar-line">${TD.habitSpark(h)}</div>
     </div>`;
   }).join('');
 
@@ -169,7 +169,7 @@ export function render(ctx) {
       <button class="icon-btn" data-act="reveal" aria-label="Show private names">${L.ui.reveal ? ICON.eye : ICON.eyeoff}</button>
       <button class="icon-btn" data-act="sound" aria-label="Sound">${S.settings.sound ? ICON.sound : ICON.mute}</button></div>
   </header>
-  ${season}${clock}${TD.todayList(t)}${banners}${TD.runPanel(t)}${chal}${focus}
+  ${season}${clock}${TD.todayList(t)}${TD.catchUpPanel(t)}${banners}${TD.runPanel(t)}${chal}${focus}
   <h2 class="sec">YOUR HABITS<span class="sec-r">MOST IMPORTANT FIRST</span></h2>
   <div class="hl">${hrows || '<p class="hint">No habits yet.</p>'}</div>
   ${tallyTile(t, I)}${identity}${edge}
@@ -197,6 +197,7 @@ function clockRoutine() { return S.habits.find((h) => h.id === 'routine' && L.LI
 function mount(root, ctx) {
   const t = today();
   M.mountInputs(root, ctx);
+  setTimeout(() => TD.checkPerfect(), 700);
   root.addEventListener('click', async (e) => {
     const el = e.target.closest('[data-act]');
     if (!el) return;

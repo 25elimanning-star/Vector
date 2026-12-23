@@ -1,9 +1,9 @@
 // TODAY'S LIST — exactly what to do today, in the order of the day.
 // Morning → during the day → tonight. Each line says the exact target for today.
 import { S, day, saveDay, saveMeta } from './db.js';
-import { today, addDays, esc, fmtTime, fromMin, toMin, fmtNum, parse, diffDays } from './util.js';
+import { today, addDays, esc, fmtTime, fromMin, toMin, fmtNum, parse, diffDays, weekStart } from './util.js';
 import * as L from './logic.js';
-import { ICON, burst, celebrate, toast } from './ui.js';
+import { ICON, burst, celebrate, toast, hIcon } from './ui.js';
 import { RUN_DAYS } from './defaults.js';
 import { sfx } from './sound.js';
 import { spark } from './charts.js';
@@ -67,7 +67,7 @@ function lineFor(h, t) {
   const v = L.getVal(h, t);
   let what = TODO[h.id] || L.nameOf(h), amt = '', now = '';
   switch (h.type) {
-    case 'number': amt = `${fmtNum(tg?.value)} ${h.unit || ''}`.trim(); now = v != null ? `${fmtNum(v, 1)} ${h.unit || ''}` : ''; break;
+    case 'number': amt = `${fmtNum(tg?.value, tg?.value % 1 ? 1 : 0)} ${h.unit || ''}`.trim(); now = v != null ? `${fmtNum(v, 1)} ${h.unit || ''}` : ''; break;
     case 'count': { const n = tg?.value ?? 1; amt = `${n} ${(h.unit || '').replace(/s$/, n === 1 ? '' : 's')}`.trim(); } now = v != null ? String(v) : ''; break;
     case 'duration': amt = `under ${L.stepText(h, tg).replace('≤ ', '')}`; now = v != null ? L.stepText(h, { op: '=', value: v }).replace('≥ ', '') : ''; break;
     case 'activity': amt = tg?.value > 1 ? `${tg.value}+ min` : ''; now = v?.min ? `${v.min} min` : ''; break;
@@ -85,6 +85,16 @@ const row = (x, k) => `
     ${x.now ? `<span class="td-n">${esc(x.now)}</span>` : ''}
     <span class="sr">${x.done ? 'done' : 'not done'}</span>
   </button>`;
+
+let lastCount = null;
+/** first time everything on the list is ticked today: a big moment */
+export async function checkPerfect() {
+  const c = lastCount; if (!c || !c.all || c.n < c.all) return;
+  const r = day(c.t); if (r.perfect) return;
+  r.perfect = true; saveDay(c.t);
+  sfx.graduate();
+  await celebrate('PERFECT DAY', `All ${c.all} done. This is what the year is made of.`);
+}
 
 export function todayList(t) {
   const rec = S.days[t] || { v: {} };
@@ -112,7 +122,8 @@ export function todayList(t) {
   if (rp && !rp.finished && rp.isDay) groups.day.unshift({ what: 'Run day', sub: rp.step.text, now: '', done: rp.doneToday, tap: 'td-run' });
   for (const c of L.activeChallenges().filter(L.isReps)) {
     const pt = L.chPart(c, t), done = L.chDone(c, t), tg = L.chTarget(c, t);
-    groups.day.push({ what: pt ? `${pt.day[0] + pt.day.slice(1).toLowerCase()} day` : c.name, amt: `${fmtNum(tg)} ${pt?.name?.toLowerCase() || c.unit}`, now: done && done < tg ? `${done}/${tg}` : '', done: done >= tg, tap: 'td-workout' });
+    const owe = Math.max(0, -L.chPace(c).balance), extra = Math.ceil(owe / 3);
+    groups.day.push({ what: pt ? `${pt.day[0] + pt.day.slice(1).toLowerCase()} day` : c.name, amt: `${fmtNum(tg + extra)} ${pt?.name?.toLowerCase() || c.unit}`, sub: extra ? `${fmtNum(tg)} + ${extra} make-up` : '', now: done && done < tg ? `${done}/${tg}` : '', done: done >= tg, tap: 'td-workout' });
   }
 
   // tonight
@@ -124,7 +135,13 @@ export function todayList(t) {
   const all = [...groups.morning, ...groups.day, ...groups.night];
   const n = all.filter((x) => x.done).length;
   let k = 0;
-  const grp = (title, xs) => (xs.length ? `<div class="td-g"><div class="td-gh">${title}<span>${xs.filter((x) => x.done).length}/${xs.length}</span></div>${xs.map((x) => row(x, k++)).join('')}</div>` : '');
+  // a finished section folds itself away (tap to open it again)
+  const grp = (title, xs) => {
+    if (!xs.length) return '';
+    const d = xs.filter((x) => x.done).length, all = d === xs.length;
+    return `<details class="td-g ${all ? 'all' : ''}" ${all ? '' : 'open'}><summary class="td-gh"><span>${title}${all ? ' · DONE' : ''}</span><span>${all ? ICON.tick : ''}${d}/${xs.length}</span></summary>${xs.map((x) => row(x, k++)).join('')}</details>`;
+  };
+  lastCount = { n, all: all.length, t };
   return `<section class="panel todo enter" aria-label="Today's list">
     <div class="todo-h"><div><h3 class="card-h">TODAY'S LIST</h3><p class="hint" style="margin:4px 0 0">Do these and today is a win.</p></div>
       <div class="todo-n"><b class="num" data-count="${n}">${n}</b><span>/ ${all.length}</span></div></div>
@@ -149,6 +166,71 @@ export function runPanel(t) {
       ${rp.runs >= 1 ? `<button class="btn wide ${rp.ready ? 'pri' : ''}" data-act="run-next">NEXT STEP →</button>` : ''}
     </div>
     <div class="run-pace">${(() => { const p = L.msPace(rp.m); return `<span>${Math.round(pct * 100)}% of the way</span><span>${p.label} · goal Dec 31</span>`; })()}</div>
+  </section>`;
+}
+
+// ---------- GET BACK ON TRACK: how to make up what you missed ----------
+const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export function catchUp(t = today()) {
+  const out = [];
+  const y = addDays(t, -1);
+  const ws = weekStart(t);
+  const daysLeft = 7 - diffDays(ws, t); // including today, through Sunday
+  const left = Array.from({ length: daysLeft }, (_, i) => DAY[parse(addDays(t, i)).getDay()]);
+
+  // sleep + wake: you can't bank sleep, so the make-up is the same plan, done on time
+  const wake = live('wake');
+  if (wake && L.dayState(wake, y) === 'miss') {
+    const lo = lightsOut(t);
+    out.push({ ic: 'sun', imp: 6, what: 'Woke up late yesterday', plan: `Don't sleep in to make up for it. Get up on time today${lo ? ` and be in bed by <b>${fmtTime(lo.bed)}</b> tonight` : ''}. One on-time morning resets it.` });
+  }
+
+  // habits with a days-a-week target
+  for (const h of L.targeted()) {
+    if (['wake', 'sleep', 'bedtime'].includes(h.id) || h.type === 'text') continue;
+    const per = L.effTarget(h, t)?.perWeek ?? 7;
+    let hits = 0;
+    for (let d = ws; d < t; d = addDays(d, 1)) if (L.dayState(h, d) === 'hit') hits++;
+    const doneToday = L.dayState(h, t) === 'hit';
+    if (doneToday) hits++;
+    const need = per - hits;
+    const missedY = y >= ws && ['miss', 'gap'].includes(L.dayState(h, y)) && h.since && y >= h.since;
+    const slack = (daysLeft - (doneToday ? 1 : 0)) - need;
+    if (need <= 0 || (slack > 1 && !missedY)) continue;
+    const name = L.nameOf(h);
+    let plan;
+    if (slack < 0) plan = `${per}/7 is out of reach this week. Do it every day left (${left.join(', ')}) and you finish at <b>${hits + daysLeft - (doneToday ? 1 : 0)}/7</b>. It resets Monday.`;
+    else if (slack === 0) plan = `<b>${need} more</b> this week and ${need} day${need === 1 ? '' : 's'} left. Every day counts now: ${left.slice(doneToday ? 1 : 0).join(', ')}.`;
+    else plan = `<b>${need} more</b> this week. Make-up day: <b>${doneToday ? left[1] || 'Sunday' : 'today'}</b>.${missedY ? ' Missed yesterday, so don\'t miss twice.' : ''}`;
+    if (h.target?.op === '<=') plan = `${need} more good day${need === 1 ? '' : 's'} needed this week. There's no extra to do here: just keep today ${L.stepText(h, L.effTarget(h, t)).replace('≤', 'under')}.`;
+    else if (h.tiny) plan += ` Bad day? Just: ${esc(h.tiny)}`;
+    out.push({ ic: h.icon, imp: L.impactOf ? L.impactOf(h) : (h.impact || 3), what: name, plan, id: h.id });
+  }
+
+  // workout reps: spread what you owe over the next 3 days
+  for (const c of L.activeChallenges().filter(L.isReps)) {
+    const p = L.chPace(c);
+    if (p.balance >= 0) continue;
+    const owe = -p.balance, extra = Math.ceil(owe / 3);
+    const nm = (p.part?.name || c.name).toLowerCase();
+    out.push({ ic: 'lift', imp: 3, what: `${p.part ? p.part.day[0] + p.part.day.slice(1).toLowerCase() + ' day: ' : ''}${owe} ${nm} behind`, plan: `Add <b>${extra} extra</b> today (${fmtNum(p.todayTarget + extra)} total) and on the next ${p.part ? 'two ' + p.part.day.toLowerCase() + ' days' : 'two days'}. Split it into an extra set or two.`, extra, cid: c.id });
+  }
+
+  // 5K plan: a missed run day moves to today
+  const rp = runPlan(t);
+  if (rp && !rp.finished && !rp.isDay && runDays().includes(parse(y).getDay()) && !S.days[y]?.run) {
+    out.push({ ic: 'run', imp: 4, what: `Missed ${DAY[parse(y).getDay()]}'s run`, plan: `Do it today instead: ${esc(rp.step.text)}. Then back to the normal days.`, run: true });
+  }
+  return out.sort((a, b) => b.imp - a.imp).slice(0, 4);
+}
+
+export function catchUpPanel(t) {
+  const items = catchUp(t);
+  if (!items.length) return '';
+  return `<section class="panel catchup enter" aria-label="Get back on track">
+    <div class="between"><h3 class="card-h">GET BACK ON TRACK</h3><span class="cu-n">${items.length}</span></div>
+    <p class="hint" style="margin:4px 0 0">You slipped on a few things. Here's exactly how to make them up.</p>
+    ${items.map((x, i) => `<div class="cu" style="--k:${i}"><span class="cu-ic">${hIcon(x.ic)}</span><div><b>${esc(x.what)}</b><p>${x.plan}</p>${x.run ? '<button class="btn sm pri" data-act="td-run">I DID IT TODAY</button>' : ''}${x.id ? `<button class="linkish" data-act="td-open" data-id="${x.id}" data-slot="${(S.habits.find((h) => h.id === x.id) || {}).slot || 'night'}">Log it</button>` : ''}</div></div>`).join('')}
   </section>`;
 }
 

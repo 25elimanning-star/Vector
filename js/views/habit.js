@@ -132,7 +132,7 @@ export function render(ctx, params = {}) {
     </div>
     ${p.r7 && p.r7.cnt >= 7 ? `<p class="hint">${needText(h, p)}</p>` : ''}
   </section>` : ''}
-  <section class="panel enter" style="--i:2"><div class="between"><span class="lbl">HOW YOU'RE DOING · 30 DAYS</span><span class="lbl">RED = HIT</span></div><div class="mt">${barChart(h, 30, fmtFor(h))}</div></section>
+  <section class="panel enter" style="--i:2"><div class="between"><span class="lbl">LAST 2 WEEKS</span><span class="lbl key"><i class="k-hit"></i>HIT <i class="k-miss"></i>MISSED</span></div><div class="mt">${barChart(h, 14, fmtFor(h))}</div></section>
   <section class="panel enter" style="--i:3"><div class="lbl" style="margin-bottom:10px">LAST 28 DAYS</div>${cells(list)}
     <div class="legend"><span><i style="background:var(--cy)"></i>hit</span><span><i style="background:var(--dim2)"></i>miss</span><span><i style="background:repeating-linear-gradient(45deg,transparent 0 2px,var(--dim2) 2px 3px)"></i>no check-in</span></div></section>
   ${c && !L.rampActive(h) ? `<section class="panel enter" style="--i:4"><div class="tr-head"><span class="lbl">30-DAY SIGNAL</span><span class="sm">AVG ${c.avg}</span></div>${c.svg}</section>` : ''}

@@ -82,11 +82,12 @@ const gran = (h) => {
   if (h.type === 'time' || h.type === 'duration' || h.type === 'activity') return 5;
   if (h.type === 'sleep') return 0.25;
   const g = Math.abs(Number(h.target?.value) || 0);
+  if (h.type === 'number' && g < 10) return 0.1; // small numbers like miles step by tenths
   return g >= 1000 ? 100 : g >= 100 ? 10 : 1;
 };
 export const numOf = (h, v) => (v == null || v === '' ? null : h.type === 'time' ? toMin(v) : h.type === 'activity' ? (v.min ?? null) : Number(v));
 const valOf = (h, n) => (h.type === 'time' ? fromMin(n) : h.type === 'activity' ? { type: 'Other', min: n } : n);
-const roundFav = (n, g, up) => (up ? Math.ceil(n / g - 1e-9) : Math.floor(n / g + 1e-9)) * g;
+const roundFav = (n, g, up) => Number(((up ? Math.ceil(n / g - 1e-9) : Math.floor(n / g + 1e-9)) * g).toFixed(2));
 const lerp = (a, b, k) => a + (b - a) * k;
 
 export const rampActive = (h) => !!(h.ramp && h.ramp.start && h.ramp.from != null && h.target);
@@ -162,7 +163,7 @@ export function pathInfo(h) {
 export function stepText(h, tgt) {
   if (!tgt) return '';
   if (rampKind(h) === 'freq') return `${tgt.perWeek ?? 7}/7 DAYS`;
-  const f = (v) => (h.type === 'time' ? fmtTime(v) : h.type === 'duration' ? fmtDur(v) : h.type === 'sleep' ? `${v}H` : h.type === 'activity' ? `${v} MIN` : fmtNum(v));
+  const f = (v) => (h.type === 'time' ? fmtTime(v) : h.type === 'duration' ? fmtDur(v) : h.type === 'sleep' ? `${v}H` : h.type === 'activity' ? `${v} MIN` : fmtNum(v, v % 1 ? 1 : 0));
   if (tgt.op === 'between') {
     if (h.type === 'time' && tgt.value2 !== h.target.value2) return `BY ${f(tgt.value2)}`;
     if (h.type === 'time' && tgt.value !== h.target.value) return `AFTER ${f(tgt.value)}`;
@@ -256,7 +257,7 @@ export function targetText(h, date = null) {
     case 'duration': return `${sym} ${fmtDur(t.value)} · ${pw}`;
     case 'sleep': return `${sym} ${t.value}h · ${pw}`;
     case 'activity': return `${t.value > 1 ? `${t.value}+ min` : 'ANY'} · ${pw}`;
-    case 'number': case 'count': case 'slider': return t.op ? `${sym} ${fmtNum(t.value)} · ${pw}` : pw;
+    case 'number': case 'count': case 'slider': return t.op ? `${sym} ${fmtNum(t.value, t.value % 1 ? 1 : 0)} · ${pw}` : pw;
     default: return pw;
   }
 }

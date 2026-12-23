@@ -67,7 +67,7 @@ export function reveal(root, quiet) {
   let batch = 0, reset = null;
   const io = new IntersectionObserver((ents) => {
     ents.filter((e) => e.isIntersecting).forEach((e) => {
-      e.target.style.setProperty('--d', `${batch++ * 55}ms`);
+      e.target.style.setProperty('--d', `${Math.min(batch++, 9) * 75}ms`);
       e.target.classList.add('rv');
       io.unobserve(e.target);
     });

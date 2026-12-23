@@ -2,7 +2,7 @@
 import { S } from '../db.js';
 import { today, addDays, esc, fmtTime, fmtDur, toMin, avg } from '../util.js';
 import * as L from '../logic.js';
-import { lineChart, compoundChart, heatmap } from '../charts.js';
+import { lineChart, compoundChart, heatmap, barChart } from '../charts.js';
 import { count, sc, hIcon } from '../ui.js';
 import { sfx } from '../sound.js';
 import { tallyCards } from '../totals.js';
@@ -59,7 +59,9 @@ export function chartFor(h, days) {
   else { o.fmt = (v) => String(Math.round(v * 10) / 10); if (t.op) o.line = Number(t.value); }
   const ys = s.map((p) => p.y).filter((y) => y != null);
   const a = avg(ys);
-  return { svg: lineChart(s, o), avg: a == null ? '--' : o.fmt(a), n: ys.length };
+  // with only a few days logged, labelled bars read far better than a thin line
+  const svg = ys.length < 10 ? barChart(h, 14, o.fmt) : lineChart(s, o);
+  return { svg, avg: a == null ? '--' : o.fmt(a), n: ys.length };
 }
 
 export const CHARTABLE = ['time', 'number', 'count', 'slider', 'duration', 'sleep', 'activity'];
