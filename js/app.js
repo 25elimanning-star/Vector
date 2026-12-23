@@ -1,5 +1,6 @@
 // App shell: boot sequence, tab bar, screen switching, backup, offline updates.
 import { S, load, exportJSON, importJSON, markBackedUp, flush, saveMeta } from './db.js';
+import * as Sync from './sync.js';
 import * as home from './views/home.js';
 import * as checkin from './views/checkin.js';
 import * as trends from './views/trends.js';
@@ -193,6 +194,7 @@ async function bootSequence() {
 async function start() {
   try {
     await load();
+    Sync.start();
   } catch (e) {
     $('.b-log').textContent = 'STORAGE ERROR — ' + e.message;
     return;

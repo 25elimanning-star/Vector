@@ -2,7 +2,7 @@
 // Files are served from the phone's cache, then quietly refreshed from GitHub in the background,
 // so code updates show up the next time you open the app.
 // Change VERSION to force an "Update ready" banner right away.
-const VERSION = 'vector-v8';
+const VERSION = 'vector-v9';
 const FILES = [
   './', './index.html', './manifest.json', './css/style.css',
   './js/app.js', './js/db.js', './js/defaults.js', './js/logic.js', './js/util.js', './js/ui.js',

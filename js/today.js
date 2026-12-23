@@ -96,7 +96,8 @@ export async function checkPerfect() {
   await celebrate('PERFECT DAY', `All ${c.all} done. This is what the year is made of.`);
 }
 
-export function todayList(t) {
+/** the list as data (used by Home and the computer wallpaper) */
+export function todayGroups(t) {
   const rec = S.days[t] || { v: {} };
   const groups = { morning: [], day: [], night: [] };
 
@@ -132,6 +133,11 @@ export function todayList(t) {
   groups.night.push({ what: 'Pick tomorrow\'s reason to get up', done: !!rec.tmr, tap: 'td-home' });
   groups.night.push({ what: 'Log your day', amt: '2 min', done: !!rec.nDone, tap: 'td-open', slot: 'night' });
 
+  return groups;
+}
+
+export function todayList(t) {
+  const groups = todayGroups(t);
   const all = [...groups.morning, ...groups.day, ...groups.night];
   const n = all.filter((x) => x.done).length;
   let k = 0;

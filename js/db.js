@@ -126,7 +126,7 @@ async function saveAllMeta(src) {
   return new Promise((res, rej) => { t.oncomplete = res; t.onerror = () => rej(t.error); });
 }
 
-export const saveMeta = (key) => done(tx('meta', 'readwrite').put(structuredClone(S[key]), key));
+export const saveMeta = (key) => { ping(); return done(tx('meta', 'readwrite').put(structuredClone(S[key]), key)); };
 
 /** Get (or create) today's / any date's record */
 export function day(date, create = true) {
@@ -134,15 +134,20 @@ export function day(date, create = true) {
   return S.days[date];
 }
 
+// lets the wallpaper sync know something changed
+let changed = null;
+export const onChange = (f) => { changed = f; };
+const ping = () => { try { changed?.(); } catch (e) { /* never block a save */ } };
+
 const dayTimers = {};
-const writeDay = (date) => { delete dayTimers[date]; const rec = S.days[date]; if (rec) return done(tx('days', 'readwrite').put(structuredClone(rec))); };
+const writeDay = (date) => { delete dayTimers[date]; const rec = S.days[date]; ping(); if (rec) return done(tx('days', 'readwrite').put(structuredClone(rec))); };
 export function saveDay(date) {
   clearTimeout(dayTimers[date]);
   dayTimers[date] = setTimeout(() => writeDay(date), 250);
 }
 /** write anything still waiting (called when the app goes to the background) */
 export function flush() { for (const d of Object.keys(dayTimers)) { clearTimeout(dayTimers[d]); writeDay(d); } }
-export const saveWeek = (w) => done(tx('weeks', 'readwrite').put(structuredClone(S.weeks[w])));
+export const saveWeek = (w) => { ping(); return done(tx('weeks', 'readwrite').put(structuredClone(S.weeks[w]))); };
 
 // ---------- Backup ----------
 export function exportJSON() {

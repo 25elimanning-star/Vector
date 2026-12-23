@@ -6,8 +6,31 @@ import { ICON, toast, $, impactTag, hIcon } from '../ui.js';
 import { PLAYBOOK } from '../content.js';
 import { SCHEMA } from '../defaults.js';
 import { sfx } from '../sound.js';
+import * as Sync from '../sync.js';
 
 let openSec = null;
+
+function wallB() {
+  const c = S.settings.sync || {};
+  if (Sync.isOn()) {
+    const ago = c.last ? Math.round((Date.now() - new Date(c.last)) / 60000) : null;
+    return `<p class="hint" style="margin-top:0">On. Every time you log something, your computer wallpaper updates within a few minutes.</p>
+    <div class="sw"><div><div class="sw-t">Last sent</div><div class="sw-d">${c.err ? esc(c.err) : ago == null ? 'Not yet' : ago < 1 ? 'Just now' : ago < 60 ? `${ago} min ago` : `${Math.round(ago / 60)} h ago`}</div></div><button class="btn sm" data-act="wall-send">SEND NOW</button></div>
+    <div class="sub-l" style="margin-top:14px">YOUR WALLPAPER LINK (PASTE THIS INTO LIVELY)</div>
+    <div class="wall-link" id="wall-link">${esc(Sync.wallLink())}</div>
+    <div class="g2 mt"><button class="btn pri" data-act="wall-copy">${ICON.check}COPY LINK</button><button class="btn" data-act="wall-share">SEND TO MYSELF</button></div>
+    <button class="linkish mt" data-act="wall-off">Turn off wallpaper sync</button>`;
+  }
+  return `<p class="hint" style="margin-top:0">Show today's list, your lights-out countdown and your week on your computer's desktop. Free. Your data goes to a private gist on your own GitHub account.</p>
+    <ol class="wall-steps">
+      <li>On GitHub, open <b>Settings → Developer settings → Personal access tokens → Tokens (classic)</b>.</li>
+      <li>Tap <b>Generate new token (classic)</b>. Name it VECTOR, set Expiration to <b>No expiration</b>, tick only <b>gist</b>, then Generate.</li>
+      <li>Copy the key it shows (starts with ghp_) and paste it below.</li>
+    </ol>
+    <input class="in" id="wall-key" type="password" autocomplete="off" placeholder="Paste your GitHub key">
+    <button class="btn pri wide mt" data-act="wall-on">CONNECT</button>
+    <p class="hint">The key stays on this phone. It is never sent to the wallpaper.</p>`;
+}
 const STATUS_ORDER = ['focus', 'active', 'built', 'queued', 'paused'];
 
 export function render(ctx, params = {}) {
@@ -81,6 +104,7 @@ export function render(ctx, params = {}) {
     ${sw('calm', 'Calm motion', 'Turns animations way down', s.motion === 'calm')}
     ${sw('hidePrivate', 'Hide private names', 'Private habits show their nickname. The eye button on Home reveals them for a moment.', s.hidePrivate)}
     <div class="fg mt"><label>App name</label><input class="in" id="app-name" value="${esc(s.appName)}" maxlength="14"></div>`)}
+  ${sec('wall', 'pulse', 'COMPUTER WALLPAPER', wallB())}
   ${sec('backup', 'save', 'BACKUP + RESTORE', `
     <p class="hint" style="margin-top:0">Your data lives only on this phone. Save a backup file every week (you'll get a reminder). Keep it in iCloud Drive or Files.</p>
     <div class="sw"><div><div class="sw-t">Last backup</div><div class="sw-d">${lb ? `${fmtShort(lb)} · ${diffDays(lb, today())} days ago` : 'Never'}</div></div></div>
@@ -182,6 +206,18 @@ function mount(root, ctx) {
       }
       case 'edge-del': { const i = Number(b.closest('[data-i]').dataset.i); s.customEdges.splice(i, 1); await save('settings'); ctx.go('settings', {}, true); break; }
       case 'export': ctx.exportData(); break;
+      case 'wall-on': {
+        const k = root.querySelector('#wall-key').value;
+        if (!k.trim()) { toast('Paste your GitHub key first'); break; }
+        b.disabled = true; b.textContent = 'CONNECTING…';
+        try { await Sync.connect(k); sfx.complete(); toast('Connected. Now copy your wallpaper link.'); openSec = 'wall'; ctx.go('settings', {}, true); }
+        catch (err) { toast(err.message); b.disabled = false; b.textContent = 'CONNECT'; }
+        break;
+      }
+      case 'wall-send': { b.textContent = 'SENDING…'; const ok = await Sync.push(); toast(ok ? 'Sent' : 'Could not send. Check your internet.'); openSec = 'wall'; ctx.go('settings', {}, true); break; }
+      case 'wall-copy': try { await navigator.clipboard.writeText(Sync.wallLink()); toast('Link copied'); } catch (err) { toast('Press and hold the link to copy it'); } break;
+      case 'wall-share': if (navigator.share) navigator.share({ title: 'VECTOR wallpaper', url: Sync.wallLink() }).catch(() => {}); else { try { await navigator.clipboard.writeText(Sync.wallLink()); toast('Link copied'); } catch (err) { /* ok */ } } break;
+      case 'wall-off': if (confirm('Turn off wallpaper sync? The wallpaper will stop updating.')) { await Sync.disconnect(); openSec = 'wall'; ctx.go('settings', {}, true); } break;
       case 'import': $('#import-file', root).click(); break;
       case 'erase': {
         const typed = prompt('This deletes everything on this phone. Type ERASE to confirm.');
