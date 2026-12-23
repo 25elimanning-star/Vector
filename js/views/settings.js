@@ -23,8 +23,8 @@ function wallB() {
   }
   return `<p class="hint" style="margin-top:0">Show today's list, your lights-out countdown and your week on your computer's desktop. Free. Your data goes to a private gist on your own GitHub account.</p>
     <ol class="wall-steps">
-      <li>On GitHub, open <b>Settings → Developer settings → Personal access tokens → Tokens (classic)</b>.</li>
-      <li>Tap <b>Generate new token (classic)</b>. Name it VECTOR, set Expiration to <b>No expiration</b>, tick only <b>gist</b>, then Generate.</li>
+      <li>Tap <a class="linkish" style="padding:0;min-height:0;display:inline" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=VECTOR" target="_blank" rel="noopener"><b>Make my GitHub key</b></a> (opens GitHub in your browser, sign in if asked).</li>
+      <li>Set Expiration to <b>No expiration</b>. Leave <b>gist</b> ticked. Scroll down and tap <b>Generate token</b>.</li>
       <li>Copy the key it shows (starts with ghp_) and paste it below.</li>
     </ol>
     <input class="in" id="wall-key" type="password" autocomplete="off" placeholder="Paste your GitHub key">
