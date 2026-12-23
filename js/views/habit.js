@@ -4,7 +4,7 @@ import { S, saveMeta } from '../db.js';
 import { today, addDays, esc, fmtShort, fmtTime, fmtDur, toMin, fromMin, dow } from '../util.js';
 import * as L from '../logic.js';
 import { paceBar, cells, ICON, sc, toast, impactTag } from '../ui.js';
-import { lineChart } from '../charts.js';
+import { lineChart, barChart } from '../charts.js';
 import { chartFor, CHARTABLE } from './trends.js';
 import { sfx } from '../sound.js';
 
@@ -132,8 +132,9 @@ export function render(ctx, params = {}) {
     </div>
     ${p.r7 && p.r7.cnt >= 7 ? `<p class="hint">${needText(h, p)}</p>` : ''}
   </section>` : ''}
+  <section class="panel enter" style="--i:2"><div class="between"><span class="lbl">HOW YOU'RE DOING · 30 DAYS</span><span class="lbl">RED = HIT</span></div><div class="mt">${barChart(h, 30, fmtFor(h))}</div></section>
   <section class="panel enter" style="--i:3"><div class="lbl" style="margin-bottom:10px">LAST 28 DAYS</div>${cells(list)}
-    <div class="legend"><span><i style="background:var(--cy)"></i>hit</span><span><i style="background:rgba(255,79,110,.35)"></i>miss</span><span><i style="background:repeating-linear-gradient(45deg,transparent 0 2px,#556 2px 3px)"></i>no check-in</span></div></section>
+    <div class="legend"><span><i style="background:var(--cy)"></i>hit</span><span><i style="background:var(--dim2)"></i>miss</span><span><i style="background:repeating-linear-gradient(45deg,transparent 0 2px,var(--dim2) 2px 3px)"></i>no check-in</span></div></section>
   ${c && !L.rampActive(h) ? `<section class="panel enter" style="--i:4"><div class="tr-head"><span class="lbl">30-DAY SIGNAL</span><span class="sm">AVG ${c.avg}</span></div>${c.svg}</section>` : ''}
   ${h.cue || h.tiny ? `<section class="panel focus enter" style="--i:5"><p class="cue" style="margin:0">${h.cue ? `<b>When/then:</b> ${esc(h.cue)}` : ''}${h.tiny ? `<br><b>Tiny version:</b> ${esc(h.tiny)}` : ''}</p></section>` : ''}
   <div class="g2 enter" style="--i:6"><button class="btn" data-act="edit">EDIT HABIT</button>${h.status !== 'focus' && h.target ? '<button class="btn" data-act="focus">MAKE FOCUS</button>' : '<span></span>'}</div>`;

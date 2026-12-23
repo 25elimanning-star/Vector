@@ -10,6 +10,7 @@ import { today, addDays, esc, nowHM, fmtTime, toMin, fromMin, fmtDur } from './u
 import * as L from './logic.js';
 import { ICON, burst, celebrate, toast } from './ui.js';
 import { sfx } from './sound.js';
+import { lightsOut } from './today.js';
 
 const DEFAULT_REASONS = ['Class', 'Gym / pull-ups', 'Work on my business', 'Sunlight + breakfast', 'Beat yesterday\'s wake time'];
 export const reasons = () => S.settings.reasons || DEFAULT_REASONS;
@@ -107,18 +108,32 @@ export function morningCard(t) {
 /** the tonight card: pick tomorrow's reason, see tomorrow's wake goal */
 export function nightCard(t, checkinDone) {
   const nd = nightDate();
-  const tmr = S.days[nd]?.tmr || '';
-  const w = wakeHabit();
-  const pi = w ? L.pathInfo(w) : { state: 'none' };
-  const goal = w && (pi.state === 'active' ? pi.tomorrow : w.target);
+  const rec = S.days[nd];
+  const tmr = rec?.tmr || '';
+  const lo = lightsOut(nd);
+  const bedV = rec?.v?.bedtime;
+  const late = (m) => (m < 720 ? m + 1440 : m); // after-midnight times count as "later tonight"
+  const left = lo ? late(toMin(lo.bed)) - late(toMin(nowHM())) : null;
+  const when = left == null ? '' : left > 0 ? `in ${left >= 60 ? `${Math.floor(left / 60)}h ${left % 60}m` : `${left} min`}` : left > -10 ? 'now' : `${-left} min late. Go now.`;
+
+  if (bedV) return `<section class="panel night asleep enter" aria-label="Tonight">
+    <h3 class="card-h">GOODNIGHT</h3>
+    <p class="night-goal">In bed at <b>${esc(fmtTime(bedV))}</b>.${lo ? ` Up by <b>${esc(fmtTime(lo.wakeBy))}</b>.` : ''}</p>
+    ${tmr ? `<p class="night-why">Tomorrow you get up for: <b>${esc(tmr)}</b></p>` : `<div class="why-big empty"><span class="lbl">WHY WILL YOU GET UP TOMORROW?</span>${reasonPicker('', 'tmr-set')}</div>`}
+    <p class="hint">Phone on the charger, across the room. That's it.</p>
+    <button class="linkish" data-act="bed-undo">Not in bed yet? Undo</button>
+  </section>`;
+
+  const step = (n, done, title, body) => `<div class="nstep ${done ? 'done' : ''}"><span class="ms-n">${done ? ICON.check : n}</span><div><div class="ms-t">${title}</div>${body}</div></div>`;
   return `<section class="panel night enter" aria-label="Tonight">
     <h3 class="card-h">TONIGHT</h3>
-    ${goal ? `<p class="night-goal">Tomorrow, get up by <b>${esc(L.stepText(w, goal))}</b></p>` : ''}
-    <div class="why-big ${tmr ? '' : 'empty'}">
-      <span class="lbl">WHY WILL YOU GET UP TOMORROW?</span>
-      ${tmr ? `<p>${esc(tmr)}</p><button class="linkish" data-act="tmr-clear">Change it</button>` : `<p class="hint">Pick it now so it's waiting for you in the morning.</p>${reasonPicker('', 'tmr-set')}`}
+    ${lo ? `<div class="lights"><span class="lbl">LIGHTS OUT BY</span><b>${esc(fmtTime(lo.bed))}</b><span class="lights-in ${left != null && left <= 30 ? 'hot' : ''}">${when}</span>
+      <p>So you get ${lo.hrs}h of sleep and wake up by ${esc(fmtTime(lo.wakeBy))}.</p></div>` : ''}
+    <div class="nsteps">
+      ${step(1, checkinDone, 'Log today', `<button class="btn wide ${checkinDone ? '' : 'pri'}" data-act="go-checkin" data-slot="night">${checkinDone ? 'DONE ✓ · CHANGE' : 'LOG TODAY · 2 MIN'}</button>`)}
+      ${step(2, !!tmr, 'Pick why you\'ll get up tomorrow', tmr ? `<p class="night-why"><b>${esc(tmr)}</b> <button class="linkish" data-act="tmr-clear">change</button></p>` : reasonPicker('', 'tmr-set'))}
+      ${step(3, false, 'Go to sleep', `<button class="big-btn" data-act="bed-now">I'M GOING TO SLEEP</button><p class="hint">Logs your bedtime. Your morning fills in from it.</p>`)}
     </div>
-    <button class="big-btn ${checkinDone ? 'ghost' : ''}" data-act="go-checkin" data-slot="night">${checkinDone ? 'NIGHT CHECK-IN DONE ✓ · EDIT' : 'LOG TODAY · 2 MIN'}</button>
   </section>`;
 }
 
@@ -157,6 +172,13 @@ export async function handle(a, el, ctx) {
       return true;
     }
     case 'why-change': L.ui.whyPick = true; sfx.tap(); ctx.refresh(); return true;
+    case 'bed-now': {
+      const nd = nightDate(); day(nd).v.bedtime = nowHM(); saveDay(nd);
+      sfx.complete(); burst(el); if (navigator.vibrate) navigator.vibrate([20, 40, 30]);
+      await celebrate('GOODNIGHT', 'Phone down. See you in the morning.');
+      ctx.refresh(); return true;
+    }
+    case 'bed-undo': { const nd = nightDate(); delete day(nd).v.bedtime; saveDay(nd); sfx.uncheck(); ctx.refresh(); return true; }
     case 'tmr-clear': { const nd = nightDate(); delete day(nd).tmr; saveDay(nd); sfx.tap(); ctx.refresh(); return true; }
     case 'm-wake-now': {
       const w = wakeHabit(); if (!w) return true;

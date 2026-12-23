@@ -155,10 +155,20 @@ async function importData(file) {
   } catch (e) { toast(e.message, 4500); }
 }
 
+// ---------- theme: white by day, black + red at night (bright screens at bedtime hurt sleep) ----------
+export function applyTheme() {
+  const m = S.settings.theme || 'auto', h = new Date().getHours();
+  const dark = m === 'dark' || (m === 'auto' && (h >= 21 || h < 6));
+  document.documentElement.classList.toggle('dark', dark);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#000000' : '#ffffff');
+}
+setInterval(() => S.settings && applyTheme(), 60000);
+
 // ---------- boot ----------
 function applySettings() {
   document.documentElement.classList.toggle('calm', S.settings.motion === 'calm');
   document.documentElement.classList.toggle('big', !!S.settings.bigText);
+  applyTheme();
   document.title = S.settings.appName;
 }
 
@@ -219,7 +229,7 @@ function registerSW() {
     const offer = (w) => {
       const bar = document.createElement('div');
       bar.className = 'banner cy';
-      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(var(--safe-b) + 92px);z-index:30;background:rgba(5,16,26,.95)';
+      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(var(--safe-b) + 92px);z-index:30;background:var(--ice);color:var(--bg)';
       bar.innerHTML = '<span>A new version is ready. Your data stays.</span><button class="btn sm">UPDATE</button>';
       bar.querySelector('button').onclick = () => w.postMessage('skip');
       document.body.appendChild(bar);

@@ -14,7 +14,7 @@ function tallySection(I, si) {
   const scope = tscope || (si.warm ? 'all' : 'season');
   const { o, cards } = tallyCards(scope);
   const head = `<h2 class="sec">THE TALLY<span class="sec-r"><span class="seg sm-seg">${[['season', 'SEASON'], ['all', 'ALL TIME']].map(([v, l]) => `<button class="${scope === v ? 'on' : ''}" data-act="tscope" data-v="${v}">${l}</button>`).join('')}</span></span></h2>`;
-  if (!cards.length) return `${head}<section class="panel enter" ${I()}><p class="hint" style="margin:0">${scope === 'season' && si.warm ? 'The season starts Jan 1. Switch to ALL TIME to see your warm-up totals.' : 'Log steps, screen time, wake-ups and reps, and your totals add up here: miles walked, hours taken back from your phone, height climbed in pull-ups.'}</p></section>`;
+  if (!cards.length) return `${head}<section class="panel enter" ${I()}><p class="hint" style="margin:0">${scope === 'season' && si.warm ? 'The season starts Jan 1. Switch to ALL TIME to see your warm-up totals.' : 'Log miles, screen time, wake-ups and reps, and your totals add up here: miles walked, hours taken back from your phone, height climbed in pull-ups.'}</p></section>`;
   return `${head}
   <div class="tally">${cards.map((c) => `<section class="panel tcard enter" ${I()}>
     <div class="tc-top"><span class="tc-ico">${c.icon}</span><span class="lbl">${c.unit}</span></div>
@@ -102,7 +102,7 @@ export function render(ctx) {
   <h2 class="sec">${si.warm ? 'WARM-UP' : `SEASON ${si.year}`} MAP</h2>
   <section class="panel enter" ${I()}>
     ${heatmap(si.start, si.end, (d) => (S.days[d] ? L.dayScore(d).score : null), t)}
-    <div class="legend"><span><i style="background:var(--cy)"></i>80%+</span><span><i style="background:rgba(70,225,255,.55)"></i>50–79%</span><span><i style="background:rgba(70,225,255,.25)"></i>20–49%</span><span><i style="background:rgba(255,79,110,.35)"></i>&lt;20%</span><span><i style="border:1px solid var(--dim2)"></i>no check-in</span></div>
+    <div class="legend"><span><i style="background:var(--cy)"></i>80%+</span><span><i style="background:rgba(var(--ac-rgb),.55)"></i>50–79%</span><span><i style="background:rgba(var(--ac-rgb),.25)"></i>20–49%</span><span><i style="background:var(--dim2)"></i>&lt;20%</span><span><i style="border:1px solid var(--dim2)"></i>no check-in</span></div>
   </section>
 
   <h2 class="sec">HIT RATES</h2>

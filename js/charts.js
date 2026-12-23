@@ -1,5 +1,6 @@
 // Hand-drawn SVG charts. No libraries.
-import { fmtShort, parse, addDays, diffDays } from './util.js';
+import { fmtShort, parse, addDays, diffDays, today } from './util.js';
+import * as L from './logic.js';
 
 const W = 330, H = 150, PL = 40, PR = 10, PT = 14, PB = 22;
 let gid = 0;
@@ -97,4 +98,63 @@ export function heatmap(start, end, scoreFn, todayStr) {
     cells += `<rect class="hm l${lvl}${d === todayStr ? ' now' : ''}" x="${col * (c + g)}" y="${row * (c + g)}" width="${c}" height="${c}" rx="2" style="--i:${col}"><title>${d}</title></rect>`;
   }
   return `<div class="hm-wrap"><svg class="heat" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${cells}</svg></div>`;
+}
+
+// ---------- bar graphs for any habit (hit = signal color, miss = grey) ----------
+
+function barsData(h, n) {
+  const t = today();
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = addDays(t, -i);
+    const st = L.dayState(h, d);
+    const v = L.getVal(h, d);
+    let y = null;
+    if (st !== 'off' && L.hasVal(h, v)) {
+      if (h.type === 'check' || h.type === 'text' || h.type === 'time') y = st === 'hit' ? 1 : 0.4;
+      else if (h.type === 'checklist') y = (h.items || []).length ? Math.max(0.12, v.filter((x) => h.items.some((i) => i.id === x)).length / h.items.length) : 1;
+      else { const nv = L.numOf(h, v); y = nv == null || isNaN(nv) ? null : nv; }
+    }
+    out.push({ d, st, y });
+  }
+  return out;
+}
+
+/** tiny 14-day bars for a habit row */
+export function spark(h, n = 14) {
+  const data = barsData(h, n);
+  const nums = !['check', 'text', 'time', 'checklist'].includes(h.type);
+  const tg = h.target?.op && nums ? L.numOf(h, L.effTarget(h, today())?.value) : null;
+  const max = Math.max(1e-9, ...data.map((p) => p.y || 0), tg || 0);
+  const w = 100, hh = 24, bw = w / n;
+  const bars = data.map((p, i) => {
+    const x = i * bw + bw * 0.18, ww = bw * 0.64;
+    if (p.y == null) return p.st === 'off' || p.st === 'future' ? '' : `<rect class="sb gap" x="${x}" y="${hh - 2}" width="${ww}" height="2" style="--k:${i}"/>`;
+    const bh = Math.max(2, (p.y / max) * (hh - 2));
+    return `<rect class="sb ${p.st === 'hit' ? 'hit' : 'miss'}${p.d === today() ? ' now' : ''}" x="${x}" y="${hh - bh}" width="${ww}" height="${bh}" style="--k:${i}"/>`;
+  }).join('');
+  const line = tg ? `<line class="sb-t" x1="0" x2="${w}" y1="${hh - (tg / max) * (hh - 2)}" y2="${hh - (tg / max) * (hh - 2)}"/>` : '';
+  return `<svg class="spark" viewBox="0 0 ${w} ${hh}" preserveAspectRatio="none" aria-hidden="true">${line}${bars}</svg>`;
+}
+
+/** a bigger 30-day bar graph for the habit page */
+export function barChart(h, n = 30, fmt = (v) => String(Math.round(v))) {
+  const data = barsData(h, n);
+  if (!data.some((p) => p.y != null)) return `<div class="chart-empty">NO DATA YET. LOG A FEW DAYS.</div>`;
+  const nums = !['check', 'text', 'time', 'checklist'].includes(h.type);
+  const tg = h.target?.op && nums ? L.numOf(h, L.effTarget(h, today())?.value) : null;
+  const max = Math.max(1e-9, ...data.map((p) => p.y || 0), tg || 0) * 1.08;
+  const pl = nums ? 34 : 4, w = W, hh = 140, pb = 20, pt = 8, bw = (w - pl - 4) / n;
+  const Y = (v) => pt + (1 - v / max) * (hh - pt - pb);
+  const bars = data.map((p, i) => {
+    const x = pl + i * bw + bw * 0.14, ww = bw * 0.72;
+    if (p.y == null) return p.st === 'off' || p.st === 'future' ? '' : `<rect class="bb gap" x="${x}" y="${hh - pb - 2}" width="${ww}" height="2"/>`;
+    const y = Y(p.y);
+    return `<rect class="bb ${p.st === 'hit' ? 'hit' : 'miss'}${p.d === today() ? ' now' : ''}" x="${x}" y="${y}" width="${ww}" height="${Math.max(2, hh - pb - y)}" style="--k:${i}"/>`;
+  }).join('');
+  const tl = tg ? `<line class="tline" x1="${pl}" x2="${w - 4}" y1="${Y(tg)}" y2="${Y(tg)}"/><text class="ax" x="${pl - 5}" y="${Y(tg) + 3}" text-anchor="end">${fmt(tg)}</text>` : '';
+  const ax = nums ? `<text class="ax" x="${pl - 5}" y="${Y(max / 1.08) + 3}" text-anchor="end">${fmt(max / 1.08)}</text>` : '';
+  return `<svg class="chart bars" viewBox="0 0 ${w} ${hh}" role="img" aria-label="Last ${n} days">
+    <line class="grid" x1="${pl}" x2="${w - 4}" y1="${hh - pb}" y2="${hh - pb}"/>${ax}${tl}${bars}
+    <text class="ax" x="${pl}" y="${hh - 5}">${fmtShort(data[0].d)}</text><text class="ax" x="${w - 4}" y="${hh - 5}" text-anchor="end">TODAY</text></svg>`;
 }

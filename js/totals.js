@@ -48,11 +48,11 @@ export function tally(scope = 'all') {
   const t = today();
   const start = scope === 'season' ? S.settings.seasonStart : S.settings.warmupStart || S.settings.created;
   const base = S.settings.baseline || {};
-  const out = { days: 0, checkins: 0, hits: 0, perfect: 0, edges: 0, steps: 0, stepDays: 0, activeMin: 0, meals: 0,
+  const out = { days: 0, checkins: 0, hits: 0, perfect: 0, edges: 0, miles: 0, mileDays: 0, activeMin: 0, meals: 0,
     screenSaved: 0, screenDays: 0, earlier: 0, wakeDays: 0, sleep8: 0, reps: {}, start };
   if (start > t) return out;
 
-  const steps = H('steps'), phys = H('physical'), cook = H('cook'), screen = H('screen'), wake = H('wake');
+  const move = H('move'), phys = H('physical'), cook = H('cook'), screen = H('screen'), wake = H('wake');
   const sleep = S.habits.find((h) => h.type === 'sleep');
   const tgt = L.targeted();
 
@@ -66,7 +66,7 @@ export function tally(scope = 'all') {
     out.hits += hitN;
     if (tgt.length && hitN === tgt.length) out.perfect++;
     const v = r.v || {};
-    if (steps && v.steps != null && !isNaN(Number(v.steps))) { out.steps += Number(v.steps); out.stepDays++; }
+    if (move && v.move != null && !isNaN(Number(v.move))) { out.miles += Number(v.move); out.mileDays++; }
     if (phys && v.physical) out.activeMin += Number(v.physical.min || 0);
     if (cook && v.cook != null) out.meals += Number(v.cook) || 0;
     if (screen && v.screen != null && base.screen) { out.screenSaved += Math.max(0, base.screen - Number(v.screen)); out.screenDays++; }
@@ -89,9 +89,9 @@ export function tally(scope = 'all') {
 export function tallyCards(scope = 'all') {
   const o = tally(scope);
   const cards = [];
-  const mi = o.steps / ASSUME.stepsPerMile;
-  if (o.stepDays) cards.push({ k: 'walk', icon: '⬡', big: mi >= 10 ? Math.round(mi) : Number(mi.toFixed(1)), dp: mi >= 10 ? 0 : 1, unit: 'MILES WALKED',
-    sub: `${fmtNum(o.steps)} steps`, eq: equiv(mi, DIST), next: nextGoal(mi, DIST, (x) => `${x >= 10 ? Math.round(x) : x.toFixed(1)} mi`) });
+  const mi = o.miles;
+  if (o.mileDays) cards.push({ k: 'walk', icon: '➶', big: mi >= 10 ? Math.round(mi) : Number(mi.toFixed(1)), dp: mi >= 10 ? 0 : 1, unit: 'MILES WALKED + RAN',
+    sub: `across ${o.mileDays} day${o.mileDays === 1 ? '' : 's'}`, eq: equiv(mi, DIST), next: nextGoal(mi, DIST, (x) => `${x >= 10 ? Math.round(x) : x.toFixed(1)} mi`) });
   if (o.screenDays) {
     const h = o.screenSaved / 60;
     cards.push({ k: 'screen', icon: '▣', big: Number(h.toFixed(1)), dp: 1, unit: 'HOURS TAKEN BACK FROM YOUR PHONE',

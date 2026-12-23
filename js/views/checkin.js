@@ -12,6 +12,7 @@ export function render(ctx, params = {}) {
   const t = today();
   if (params.date) st.date = params.date;
   if (params.slot) st.slot = params.slot;
+  st.focus = params.focus || null;
   if (!st.date || st.date > t) st.date = t;
   // 12am–4am still counts as last night
   if (!st.slot && new Date().getHours() < 4) { st.slot = 'night'; if (!params.date) st.date = addDays(t, -1); }
@@ -144,6 +145,7 @@ function mount(root, ctx) {
     $('#ci-bar', root).innerHTML = paceBar(items.length ? n / items.length : 0, { status: n === items.length ? 'on' : 'cal' });
   };
   progress();
+  if (st.focus) { const c = root.querySelector(`[data-card="${st.focus}"]`); st.focus = null; if (c) setTimeout(() => { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); }, 350); }
 
   const refreshCard = (h, { body = true } = {}) => {
     const el = root.querySelector(`[data-card="${h.id}"]`);

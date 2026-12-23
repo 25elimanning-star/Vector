@@ -74,6 +74,7 @@ export function render(ctx, params = {}) {
     <div class="fg mt"><label>Check-in switches to night at</label><select class="in" id="morning-ends">${[11, 12, 13, 14, 15, 16, 17, 18].map((h) => `<option value="${h}" ${s.morningEnds === h ? 'selected' : ''}>${h > 12 ? h - 12 : h}:00 ${h >= 12 ? 'PM' : 'AM'}</option>`).join('')}</select></div>`)}
   ${sec('display', '◐', 'DISPLAY + SOUND', `
     ${sw('sound', 'Sound effects', 'Soft clicks and chimes', s.sound)}
+    <div class="fg"><label>Colors</label><select class="in" id="theme">${[['auto', 'Auto: white by day, black after 9 PM'], ['light', 'Always white'], ['dark', 'Always black']].map(([v, l]) => `<option value="${v}" ${(s.theme || 'auto') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     ${sw('big', 'Bigger text', 'Makes everything easier to read', !!s.bigText)}
     ${sw('calm', 'Calm motion', 'Turns animations way down', s.motion === 'calm')}
     ${sw('hidePrivate', 'Hide private names', 'Private habits show their nickname. The eye button on Home reveals them for a moment.', s.hidePrivate)}
@@ -127,6 +128,7 @@ function mount(root, ctx) {
       s.seasonStart = el.value; if (s.warmupStart > el.value) s.warmupStart = el.value;
       await save('settings'); toast('Season updated'); ctx.refresh();
     }
+    if (el.id === 'theme') { s.theme = el.value; await save('settings'); const { applyTheme } = await import('../app.js'); applyTheme(); return; }
     if (el.id === 'morning-ends') { s.morningEnds = Number(el.value); await save('settings'); toast('Saved'); }
     if (el.id === 'app-name') { s.appName = el.value.trim() || 'VECTOR'; await save('settings'); toast('Renamed'); }
     if (el.id === 'import-file' && el.files[0]) { await ctx.importData(el.files[0]); el.value = ''; }

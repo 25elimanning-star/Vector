@@ -3,7 +3,7 @@
 //  Data has a version number (SCHEMA). When the app's code is updated,
 //  MIGRATIONS upgrade old data step by step. Nothing is ever wiped.
 // ============================================================
-import { SCHEMA, makeDefaults, IMPACT, RAMP, SPLIT } from './defaults.js';
+import { SCHEMA, makeDefaults, IMPACT, RAMP, SPLIT, MOVE } from './defaults.js';
 import { today } from './util.js';
 
 const DB_NAME = 'vector-tracker';
@@ -45,6 +45,24 @@ const MIGRATIONS = {
     if (!(data.challenges || []).some((c) => c.id === 'ppl')) data.challenges = [{ ...structuredClone(SPLIT), enabled: false, start: null }, ...(data.challenges || [])];
     return data;
   },
+  // v2 → v3: steps → miles walked/ran (old steps converted at 2,100 steps a mile); the 5K goal moves to the end of the year
+  2: (data) => {
+    const hs = data.habits || [];
+    const i = hs.findIndex((h) => h.id === 'steps');
+    if (!hs.some((h) => h.id === 'move')) {
+      const t = today();
+      const mv = { private: false, nick: '', since: t, created: t, ...structuredClone(MOVE), impact: IMPACT.move[0], why: IMPACT.move[1], ramp: { from: null, ...RAMP.move, start: null } };
+      if (i >= 0) { mv.since = hs[i].since || t; mv.status = hs[i].status === 'focus' ? 'focus' : 'active'; hs.splice(i, 1, mv); } else hs.push(mv);
+    } else if (i >= 0) hs.splice(i, 1);
+    for (const d of data.days || []) {
+      const st = d.v?.steps;
+      if (st != null) { if (d.v.move == null && Number(st) > 0) d.v.move = Math.round((Number(st) / 2100) * 10) / 10; delete d.v.steps; d.dirty = true; }
+    }
+    if (data.settings?.queue) data.settings.queue = data.settings.queue.filter((x) => x !== 'steps');
+    const fk = (data.milestones || []).find((m) => m.id === '5k');
+    if (fk) { fk.name = 'Run a 5K without stopping'; if (fk.due < '2027-12-31') fk.due = '2027-12-31'; }
+    return data;
+  },
 };
 
 export function migrate(data) {
@@ -76,7 +94,11 @@ export async function load() {
   Object.assign(S, data);
   S.days = Object.fromEntries((data.days || []).map((d) => [d.date, d]));
   S.weeks = Object.fromEntries((data.weeks || []).map((w) => [w.week, w]));
-  if (before !== S.settings.schema) await saveAllMeta(S);
+  if (before !== S.settings.schema) {
+    await saveAllMeta(S);
+    const fixed = (data.days || []).filter((d) => d.dirty);
+    if (fixed.length) { const t = db.transaction('days', 'readwrite'); for (const d of fixed) { delete d.dirty; t.objectStore('days').put(structuredClone(d)); } await new Promise((r) => { t.oncomplete = r; }); }
+  }
   // Ask the browser to keep this data even when storage is tight.
   try { navigator.storage?.persist?.(); } catch (e) { /* ok */ }
   return S;

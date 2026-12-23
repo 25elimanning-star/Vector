@@ -4,7 +4,7 @@
 // ============================================================
 import { today, parse, ymd } from './util.js';
 
-export const SCHEMA = 2; // data format version (see db.js migrations)
+export const SCHEMA = 3; // data format version (see db.js migrations)
 
 // How much each starting habit moves the needle (5 = keystone … 1 = minor), and why.
 // Change these per habit in the app: SYSTEM → Habits → Impact.
@@ -18,7 +18,7 @@ export const IMPACT = {
   personal: [4, 'Your call. Set the impact that fits.'],
   routine: [3, 'A strong first 20 minutes, with daylight that helps your body clock.'],
   cook: [3, 'Better food, money saved, more independence.'],
-  steps: [3, 'Good baseline movement. It overlaps with "Do something physical," so it ranks lower.'],
+  move: [4, 'Walking and running build the base for your 5K, and they help sleep and mood.'],
   mobility: [2, 'Prevents stiffness and injury and supports the backflip work, but it is a smaller lever.'],
   tidy: [2, 'A clear space lowers friction, but it is a small lever.'],
   tvtimer: [1, 'Mostly helps sleep. It works better as one item in a wind-down checklist than as its own habit.'],
@@ -29,11 +29,17 @@ export const IMPACT_LABEL = { 5: 'KEYSTONE', 4: 'HIGH', 3: 'MEDIUM', 2: 'LOW', 1
 // Number habits start from your first logged value. Checkbox habits start at `from` days a week.
 export const RAMP = {
   wake: { days: 14, from: '13:00' }, sleep: { days: 14 }, // body clock: full goal within 2 weeks, from a 1pm start
-  steps: { days: 60 }, screen: { days: 180, from: 480 },        // slow burns
+  move: { days: 90, from: 0.5 }, screen: { days: 180, from: 480 },        // slow burns
   routine: { days: 21, from: 4 }, cook: { days: 45, from: 3 },
   reach: { days: 60, from: 2 }, build: { days: 90, from: 3 },
   mobility: { days: 30, from: 3 }, tidy: { days: 30, from: 3 },
 };
+
+// Walk or run: replaces steps (hard to measure). Log miles from your phone's Health app or a map.
+export const MOVE = { id: 'move', name: 'Walk or run', icon: '➶', slot: 'night', type: 'number', unit: 'mi', status: 'active',
+  target: { op: '>=', value: 2, perWeek: 5 }, cue: 'After class, I walk the long way home or go for my run.', tiny: 'Walk 10 minutes. That is about half a mile.' };
+// Run days for the 5K plan (0 = Sun … 6 = Sat)
+export const RUN_DAYS = [1, 3, 5];
 
 // Rotating strength split: legs → push → pull. Each exercise's target rises a little every time its day comes back.
 // Done in sets through the day. Everything here is editable in SYSTEM → Challenges.
@@ -110,8 +116,7 @@ export function makeDefaults() {
     H({ id: 'physical', name: 'Do something physical', icon: '⚡', slot: 'night', type: 'activity', status: 'active',
       options: ['Gym', 'Bouldering', 'Walk', 'Run', 'Push-ups', 'Sport', 'Other'],
       target: { op: '>=', value: 1, perWeek: 6 }, cue: 'After class, I go straight to my activity before going home.', tiny: '10-minute walk counts.' }),
-    H({ id: 'steps', name: 'Steps 7,000+', icon: '⬡', slot: 'night', type: 'number', unit: 'steps', status: 'active',
-      target: { op: '>=', value: 7000, perWeek: 5 }, cue: 'When I have a call or a break, I take it walking.', tiny: 'A 10-minute walk after dinner.' }),
+    H(MOVE),
     H({ id: 'cook', name: 'Cook my own meals', icon: '◈', slot: 'night', type: 'count', min: 0, max: 3, unit: 'meals', status: 'active',
       target: { op: '>=', value: 1, perWeek: 5 }, cue: 'On Sunday, I pick 3 easy meals and buy what I need.', tiny: 'Make one simple meal.' }),
     H({ id: 'screen', name: 'Screen time under target', icon: '▣', slot: 'night', type: 'duration', status: 'active',
@@ -144,7 +149,7 @@ export function makeDefaults() {
   const milestones = [
     { id: 'backflip', name: 'Backflip on solid ground', icon: '↻', private: false, kind: 'checklist', start: t, due: '2027-06-30',
       steps: [], created: t },
-    { id: '5k', name: 'Start running → run a 5K', icon: '➶', private: false, kind: 'checklist', start: t, due: '2027-03-31', created: t,
+    { id: '5k', name: 'Run a 5K without stopping', icon: '➶', private: false, kind: 'checklist', start: t, due: '2027-12-31', created: t,
       steps: [
         'Run 1 min / walk 1.5 min × 8 (3 runs that week)',
         'Run 1.5 min / walk 2 min × 6',
