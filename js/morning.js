@@ -67,7 +67,9 @@ export function morningCard(t) {
 
   const wakeBody = cur === 'wake' ? `
     <button class="big-btn" data-act="m-wake-now">I'M AWAKE · ${esc(fmtTime(nowHM()))}</button>
-    <div class="or-row"><span>woke up earlier?</span><input class="field time" type="time" data-mt="wake" aria-label="Time you woke up"></div>
+    <p class="hint">Woke up earlier? Tap the time:</p>
+    <div class="quick">${[120, 90, 60, 45, 30, 15].map((m) => Math.floor((nowM - m) / 5) * 5).filter((m) => m >= 0).map((m) => `<button class="chip-btn" data-act="m-wake-at" data-v="${fromMin(m)}">${esc(fmtTime(fromMin(m)))}</button>`).join('')}</div>
+    <div class="or-row"><span>other time</span><input class="field time" type="time" data-mt="wake" value="${nowHM()}" aria-label="Time you woke up"><button class="btn pri" data-act="m-save">SAVE</button></div>
     ${goal ? `<p class="hint">Today's goal: up by <b>${esc(L.stepText(w, goal))}</b></p>` : ''}` : '';
 
   const inBed = wake && !up ? Math.max(0, nowM - toMin(wake)) : 0;
@@ -80,7 +82,7 @@ export function morningCard(t) {
   const bedBody = cur === 'bed' ? `
     ${inBedAt ? `<p class="hint" style="margin-top:0">You got in bed at <b>${esc(fmtTime(inBedAt))}</b>. When did you actually fall asleep?</p>` : ''}
     <div class="quick">${bedOpts.map((v, i) => `<button class="chip-btn" data-act="m-bed" data-v="${v}">${inBedAt && i === 0 ? 'Right away' : fmtTime(v)}</button>`).join('')}</div>
-    <div class="or-row"><span>other time</span><input class="field time" type="time" data-mt="bed" aria-label="Time you fell asleep"></div>` : '';
+    <div class="or-row"><span>other time</span><input class="field time" type="time" data-mt="bed" value="${inBedAt || '00:00'}" aria-label="Time you fell asleep"><button class="btn pri" data-act="m-save">SAVE</button></div>` : '';
 
   const firstBody = (cur === 'first' || cur === 'done') && items.length ? `
     <div class="cl-list">${items.map((it, k) => `<button class="cl-item ${done.includes(it.id) ? 'on' : ''}" data-act="cl-toggle" data-item="${it.id}"><span class="bx">${ICON.check}</span><span>${esc(it.text)}</span>${k === 0 && !done.includes(it.id) ? '<span class="first-tag">FIRST</span>' : ''}</button>`).join('')}</div>
@@ -107,7 +109,7 @@ export function morningCard(t) {
       ${items.length ? step(4, st('first', allDone), 'Before anything else', cur === 'first' ? firstBody : '', `${done.filter((d) => items.some((i) => i.id === d)).length}/${items.length}`) : ''}
     </div>`}
     ${cur === 'done' ? `<details class="m-more"><summary>See or change this morning</summary>${firstBody}
-      <div class="m-edit">${[['inbed', 'Got in bed', inBedAt], ['bed', 'Fell asleep', bed], ['wake', 'Woke up', wake], ['up', 'Out of bed', up]].map(([k, l, v]) => `<label>${l}<input class="field time" type="time" data-mt="${k}" value="${v || ''}"></label>`).join('')}</div></details>` : ''}
+      <div class="m-edit">${[['inbed', 'Got in bed', inBedAt], ['bed', 'Fell asleep', bed], ['wake', 'Woke up', wake], ['up', 'Out of bed', up]].map(([k, l, v]) => `<label>${l}<input class="field time" type="time" data-mt="${k}" value="${v || ''}"></label>`).join('')}<button class="btn pri wide" data-act="m-save">SAVE TIMES</button></div></details>` : ''}
   </section>`;
 }
 
@@ -196,6 +198,12 @@ export async function handle(a, el, ctx) {
       after(hit ? 'Awake and on time. Now feet on the floor.' : 'Logged. Now feet on the floor.');
       return true;
     }
+    case 'm-wake-at': return saveTimes({ wake: el.dataset.v }, el, ctx);
+    case 'm-save': {
+      const vals = {};
+      el.parentElement.querySelectorAll('[data-mt]').forEach((i) => { if (i.value) vals[i.dataset.mt] = i.value; });
+      return saveTimes(vals, el, ctx);
+    }
     case 'm-up-now': case 'm-up-after': {
       const rec = r();
       rec.up = a === 'm-up-now' ? nowHM() : fromMin(Math.min(1439, toMin(rec.v.wake) + Number(el.dataset.m)));
@@ -222,21 +230,30 @@ export async function handle(a, el, ctx) {
   return false;
 }
 
-/** time inputs (woke up earlier / other bedtime / edit) save on change */
-export function mountInputs(root, ctx) {
-  root.querySelectorAll('[data-mt]').forEach((inp) => inp.addEventListener('change', () => {
-    const v = inp.value; if (!v) return;
-    const t = today(), k = inp.dataset.mt;
-    if (k === 'bed') { const y = addDays(t, -1); const yr = day(y); yr.asleep = v; if (!yr.v.bedtime) yr.v.bedtime = v; saveDay(y); }
-    else if (k === 'inbed') { const y = addDays(t, -1); day(y).v.bedtime = v; saveDay(y); }
-    else if (k === 'up') { day(t).up = v; saveDay(t); }
-    else { day(t).v.wake = v; saveDay(t); }
-    sfx.check();
-    const full = finishCheck(t);
-    if (L.autoStartRamps(t)) saveMeta('habits');
-    ctx.refresh();
-    if (full) celebrate('MORNING DONE', 'You got up. That\'s the win.');
-  }));
+/** Times are saved only when you tap SAVE (or a time button). iPhones report a value the
+ *  moment the time wheel opens, so saving on "change" would lock in the current time. */
+function saveTimes(v, el, ctx) {
+  const t = today(), y = addDays(t, -1);
+  const wake = v.wake || S.days[t]?.v?.wake, now = toMin(nowHM());
+  if ((v.wake && toMin(v.wake) > now) || (v.up && toMin(v.up) > now)) { toast('That time hasn\'t happened yet. Check AM / PM.'); return true; }
+  if (v.up && wake && toMin(v.up) < toMin(wake)) { toast('Out of bed can\'t be before you woke up.'); return true; }
+  if (!Object.keys(v).length) { toast('Pick a time first'); return true; }
+  if (v.inbed) day(y).v.bedtime = v.inbed;
+  if (v.bed) { const yr = day(y); yr.asleep = v.bed; if (!yr.v.bedtime) yr.v.bedtime = v.bed; }
+  if (v.inbed || v.bed) saveDay(y);
+  if (v.wake) day(t).v.wake = v.wake;
+  if (v.up) day(t).up = v.up;
+  if (v.wake || v.up) saveDay(t);
+  sfx.check(); burst(el);
+  const full = finishCheck(t);
+  if (L.autoStartRamps(t)) saveMeta('habits');
+  toast(v.wake && !v.up ? `Woke up at ${fmtTime(v.wake)}. Saved.` : 'Saved');
+  ctx.refresh();
+  if (full) celebrate('MORNING DONE', 'You got up. That\'s the win.');
+  return true;
+}
+
+export function mountInputs(root) {
   root.querySelectorAll('input[data-why]').forEach((inp) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.parentElement.querySelector('button').click(); } }));
 }
 

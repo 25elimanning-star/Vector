@@ -79,6 +79,15 @@ const MIGRATIONS = {
     if (r5 && r5.text === 'Write my top 3 for today') r5.text = 'Look over today\'s list';
     return data;
   },
+  // v5 → v6: two vague items go away. Logged days are untouched
+  5: (data) => {
+    const phys = (data.habits || []).find((h) => h.id === 'physical');
+    if (phys && phys.status !== 'queued') phys.status = 'paused';
+    if (data.settings.focus?.habitId === 'physical') data.settings.focus = null;
+    const rt = (data.habits || []).find((h) => h.id === 'routine');
+    if (rt?.items) rt.items = rt.items.filter((i) => !(i.id === 'r5' && (i.text === 'Look over today\'s list' || /\btop\s*\d/i.test(i.text))));
+    return data;
+  },
 };
 
 export function migrate(data) {

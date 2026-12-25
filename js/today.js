@@ -59,7 +59,7 @@ export function lightsOut(nd) {
 
 // ---------- the list ----------
 const TODO = {
-  physical: 'Move your body', move: 'Walk or run', cook: 'Cook', screen: 'Screen time',
+  move: 'Walk or run', cook: 'Cook', screen: 'Screen time',
 };
 function lineFor(h, t) {
   const tg = L.effTarget(h, t);
@@ -113,7 +113,7 @@ export function todayGroups(t) {
   const rt = live('routine');
   if (rt?.items?.length) {
     const d = (rec.v?.routine || []).filter((id) => rt.items.some((i) => i.id === id)).length;
-    groups.morning.push({ what: 'Before anything else', amt: `${rt.items.length} things`, now: d && d < rt.items.length ? `${d}/${rt.items.length}` : '', done: d === rt.items.length, tap: 'td-home' });
+    groups.morning.push({ what: 'Before anything else', sub: rt.items.map((i) => i.text).join(', '), showSub: true, now: d && d < rt.items.length ? `${d}/${rt.items.length}` : '', done: d === rt.items.length, tap: 'td-home' });
   }
 
   // during the day

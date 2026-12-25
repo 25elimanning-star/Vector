@@ -84,7 +84,7 @@ function view() {
   prevDone = fresh;
   let k = 0;
   const col = (title, xs) => (xs.length ? `<div class="col"><h3>${title}<span>${xs.filter((x) => x.done).length}/${xs.length}</span></h3>${xs.map((x) => `
-      <div class="row ${x.done ? 'done' : ''} ${newly.has(x.what) ? 'just' : ''}" style="--k:${k++}"><i class="bx">${ICON.tick}</i><span class="w">${esc(x.what)}${x.amt && !x.done ? ` <span class="a">${esc(x.amt)}</span>` : ''}</span></div>`).join('')}</div>` : '');
+      <div class="row ${x.done ? 'done' : ''} ${newly.has(x.what) ? 'just' : ''}" style="--k:${k++}"><i class="bx">${ICON.tick}</i><span class="w">${esc(x.what)}${x.showSub && !x.done ? `<small>${esc(x.sub)}</small>` : ''}${x.amt && !x.done ? ` <span class="a">${esc(x.amt)}</span>` : ''}</span></div>`).join('')}</div>` : '');
   const habits = L.targeted().filter((h) => h.type !== 'text').sort(L.byImpact).slice(0, 6);
   const cu = TD.catchUp(t).slice(0, 1);
   const rp = TD.runPlan(t);

@@ -4,7 +4,7 @@
 // ============================================================
 import { today, parse, ymd } from './util.js';
 
-export const SCHEMA = 5; // data format version (see db.js migrations)
+export const SCHEMA = 6; // data format version (see db.js migrations)
 
 // How much each starting habit moves the needle (5 = keystone … 1 = minor), and why.
 // Change these per habit in the app: SYSTEM → Habits → Impact.
@@ -110,10 +110,9 @@ export function makeDefaults() {
         { id: 'r2', text: 'Big glass of water' },
         { id: 'r3', text: 'Brush teeth + wash face' },
         { id: 'r4', text: '5 min of daylight outside' },
-        { id: 'r5', text: 'Look over today\'s list' },
       ],
       target: { perWeek: 6 }, cue: 'After my feet hit the floor, I make my bed first.', tiny: 'Make bed + water.' }),
-    H({ id: 'physical', name: 'Do something physical', icon: 'bolt', slot: 'night', type: 'activity', status: 'active',
+    H({ id: 'physical', name: 'Do something physical', icon: 'bolt', slot: 'night', type: 'activity', status: 'paused', // off: too vague, runs + workouts cover it
       options: ['Gym', 'Bouldering', 'Walk', 'Run', 'Push-ups', 'Sport', 'Other'],
       target: { op: '>=', value: 1, perWeek: 6 }, cue: 'After class, I go straight to my activity before going home.', tiny: '10-minute walk counts.' }),
     H(MOVE),
